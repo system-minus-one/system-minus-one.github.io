@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>senpai-0.1 — System Minus One</title>
+  <title>System Minus One — Base Foundation Model for Robot Sensing</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,11 +11,11 @@
 
   <header class="nav">
     <div class="nav-in">
-      <a class="brand" href="#top"><span class="seal"></span>senpai-0.1</a>
+      <a class="brand" href="#top"><span class="seal"></span>System &minus;1</a>
       <nav class="nav-links">
         <a href="#demo">Demos</a>
+        <a href="#gap">Why System &minus;1</a>
         <a href="#explorer">Explorer</a>
-        <a href="#loop">Method</a>
         <a href="#results">Results</a>
         <a href="#cite">Cite</a>
       </nav>
@@ -23,24 +23,21 @@
   </header>
 
   <main>
-    <!-- HERO -->
+    <!-- ANIME KEY-VISUAL HERO -->
     <section id="top" class="hero">
-      <svg class="hero-seal" viewBox="0 0 320 320" aria-hidden="true">
-        <circle cx="160" cy="160" r="144" class="ring-a" />
-        <circle cx="160" cy="160" r="112" class="ring-b" />
-        <circle cx="160" cy="160" r="76" class="ring-c" />
-      </svg>
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-lines" aria-hidden="true"></div>
       <div class="wrap">
-        <div class="stamp"><span>System &minus;1 &middot; 0.53B Sensor Foundation Model</span></div>
-        <h1 class="hero-title">senpai-0.1</h1>
-        <svg class="brush-line" viewBox="0 0 280 14" aria-hidden="true">
-          <path class="brush-path" d="M6 10 Q140 2 274 7" />
+        <div class="stamp"><span>Foundational Sensor Layer &middot; Base Model: senpai-0.1</span></div>
+        <h1 class="hero-title">System Minus One</h1>
+        <svg class="brush-line" viewBox="0 0 300 14" aria-hidden="true">
+          <path class="brush-path" d="M6 10 Q150 1 294 8" />
         </svg>
         <p class="hero-sub">
-          One self-supervised foundation model to denoise, calibrate, and synchronize any robot—inside an exact-SO(3) calibration loop.
+          The first omni foundation model for the robot sensor layer beneath System 2, System 1, System 0, and SLAM—unifying spatial calibration, temporal synchronization, IMU denoising, and proprioception across cameras, LiDARs, IMUs, and joint encoders in one 0.53B base model (<em>senpai-0.1</em>).
         </p>
         <p class="hero-meta">
-          <strong>Kaiwen Yuan</strong> &middot; Mecka
+          <strong>Kaiwen Yuan</strong>
         </p>
 
         <div class="actions">
@@ -60,53 +57,109 @@
             <div class="stat-lbl">OKVIS2-X 5-DoF Recovery (+22 vs. Classical)</div>
           </div>
           <div class="stat">
-            <div class="stat-num"><em>146&times;</em> Lower ATE</div>
-            <div class="stat-lbl">Streaming Drift Rescue on Held-Out TUM-VI</div>
+            <div class="stat-num"><em>0 / 189</em></div>
+            <div class="stat-lbl">SLAM Divergences Eliminated (w/ Online)</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 1. DEMOS -->
-    <section id="demo" class="blk reveal">
+    <!-- 1. STREAMING DEMOS (ALL 3 REALISTIC & 5/5 PP-CLEAN) -->
+    <section id="demo" class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>Streaming Demos</h2>
-          <p>Uncorrected drift vs. live senpai-0.1 vs. ground truth.</p>
+          <div class="head-title">
+            <span class="sec-jp">01 // LIVE DEMOS</span>
+            <h2>Streaming Demos</h2>
+          </div>
+          <p>Realistic drift tracked live—all 5 dimensions clean, zero principal-point regression.</p>
         </div>
+
         <div class="pills" id="video-pills">
-          <button class="pill active" data-demo="room6_drift">TUM-VI room6 &middot; 146&times; Rescue</button>
-          <button class="pill" data-demo="v2_02_drift">EuRoC V2_02 &middot; 5-DoF Drift</button>
-          <button class="pill" data-demo="v2_02_static">EuRoC V2_02 &middot; Divergence &rarr; 4.2 cm</button>
+          <button class="pill active" data-demo="v2_02_drift"><span>EuRoC V2_02 &middot; 5-DoF Drift</span></button>
+          <button class="pill" data-demo="v1_02_mild"><span>EuRoC V1_02 &middot; Subtle Drift</span></button>
+          <button class="pill" data-demo="room5_drift"><span>Held-Out TUM-VI room5</span></button>
         </div>
+
         <div class="video-frame">
-          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_room6_drift_mid.png">
-            <source src="assets/demo_room6_drift.mp4" type="video/mp4" />
+          <div class="hud-top">
+            <span><i class="rec-dot"></i>LIVE STREAMING CALIBRATION // SYSTEM &minus;1</span>
+            <span id="hud-seq">EUROC::V2_02</span>
+          </div>
+          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_v2_02_drift_mid.png">
+            <source src="assets/demo_v2_02_drift.mp4" type="video/mp4" />
           </video>
           <div class="video-bar">
-            <span id="video-caption">Held-out TUM-VI room6 continuous 5-DoF drift: 8.53 m &rarr; 0.059 m online (GT 0.026 m).</span>
-            <span class="badge-red" id="video-badge">146&times; LOWER ATE</span>
+            <span id="video-caption">EuRoC V2_02 continuous 5-DoF drift: all 5 dims strictly improved (PP 4.75 &rarr; 2.72 px), ATE 1.42 m &rarr; 0.181 m online (13&times; fixed).</span>
+            <span class="badge-red" id="video-badge">5/5 DIMS IMPROVED</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. INTERACTIVE LIVE SCRUBBER -->
-    <section id="explorer" class="blk reveal">
+    <!-- 2. THE RESEARCH GAP -->
+    <section id="gap" class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>Live Trajectory &amp; 5-DoF Error</h2>
-          <p>Scrub time to watch all trajectories on the same axes.</p>
+          <div class="head-title">
+            <span class="sec-jp">02 // RESEARCH GAP</span>
+            <h2>The Research Gap: Why System &minus;1?</h2>
+          </div>
+          <p>Every tier above assumes calibrated, synchronized, denoised sensors—yet none models them.</p>
         </div>
+
+        <p class="gap-lead">
+          Modern robot stacks—reasoners (System 2), visuomotor policies (System 1), whole-body controllers (System 0), and SLAM—silently treat calibration as ground truth.
+          In reality, modest miscalibrations (16&ndash;69&nbsp;ms clock offsets, 0.4&ndash;2.4&deg; stereo rotations, 1&ndash;3% focal errors) cause unmodified SLAM systems to diverge in <strong>105 of 276 runs</strong>, and calibration-free learned SLAM loses <strong>5.9&times;</strong> in accuracy.
+        </p>
+
+        <div class="gap-grid">
+          <div class="gap-card">
+            <div class="gap-kicker">GAP 01 &middot; OFFLINE TARGETS</div>
+            <h3>Manual &amp; Goes Stale</h3>
+            <p>Target-based lab procedures calibrate once and silently break after thermal drift, mechanical shock, or sensor remounting.</p>
+          </div>
+          <div class="gap-card">
+            <div class="gap-kicker">GAP 02 &middot; ONLINE CALIBRATORS</div>
+            <h3>Estimator-Locked &amp; Narrow</h3>
+            <p>Online SLAM calibrators only work inside narrow convergence basins, cover partial parameter subsets, and can degrade already-accurate rigs.</p>
+          </div>
+          <div class="gap-card">
+            <div class="gap-kicker">GAP 03 &middot; PRIOR LEARNED MODELS</div>
+            <h3>Fragmented &amp; Uncalibrated</h3>
+            <p>Single-parameter networks are tied to fixed rigs, ignore coupled multi-parameter errors, and lack actionable uncertainty to stay fail-safe.</p>
+          </div>
+        </div>
+
+        <div class="gap-bridge">
+          <span class="bridge-tag">SYSTEM &minus;1</span>
+          <p>
+            <strong>To bridge this gap, System Minus One</strong> introduces a unified sensor layer instantiated by <em>senpai-0.1</em>—combining arbitrary sensor graphs, coupled 5-DoF recovery, calibrated fail-safe uncertainty gating, and unmodified downstream SLAM in one 0.53B base model pretrained across <strong>6.14M self-supervised windows</strong> with zero human labels.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE LIVE SCRUBBER -->
+    <section id="explorer" class="blk">
+      <div class="wrap">
+        <div class="head">
+          <div class="head-title">
+            <span class="sec-jp">03 // TRAJECTORY &amp; ERROR</span>
+            <h2>Live Trajectory &amp; 5-DoF Error</h2>
+          </div>
+          <p>Scrub time to inspect all trajectories on unified metric axes alongside all 5 calibration errors.</p>
+        </div>
+
         <div class="scrub-card">
           <div class="scrub-grid">
             <div class="traj-box">
               <canvas id="traj-canvas"></canvas>
               <div class="traj-legend">
-                <span><i class="dot" style="background:#ffffff"></i>GT (<b id="ate-gt">0.026 m</b>)</span>
-                <span><i class="dot" style="background:#ff4d4d"></i>Drifting (<b id="ate-bad">8.53 m</b>)</span>
-                <span><i class="dot" style="background:#10b981"></i>senpai-0.1 + Online (<b id="ate-onl">0.059 m</b>)</span>
-                <span><i class="dot" style="background:#ff9f2e"></i>senpai-0.1 Fixed (<b id="ate-fix">0.156 m</b>)</span>
+                <span><i class="dot" style="background:#ffffff"></i>GT (<b id="ate-gt">0.035 m</b>)</span>
+                <span><i class="dot" style="background:#ff4d4d"></i>Drifting (<b id="ate-bad">1.42 m</b>)</span>
+                <span><i class="dot" style="background:#10b981"></i>System &minus;1 + Online (<b id="ate-onl">0.181 m</b>)</span>
+                <span><i class="dot" style="background:#ff9f2e"></i>System &minus;1 Fixed (<b id="ate-fix">0.174 m</b>)</span>
               </div>
             </div>
             <div class="meters" id="dim-meters"></div>
@@ -120,29 +173,35 @@
       </div>
     </section>
 
-    <!-- 3. BEFORE / AFTER ALIGNMENT -->
-    <section class="blk reveal">
+    <!-- 4. BEFORE / AFTER ALIGNMENT -->
+    <section class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>One-Pass Stereo Alignment</h2>
-          <p>Drag to compare perturbed input vs. senpai-0.1.</p>
+          <div class="head-title">
+            <span class="sec-jp">04 // STEREO ALIGNMENT</span>
+            <h2>One-Pass Stereo Alignment</h2>
+          </div>
+          <p>Drag to compare perturbed input vs. System &minus;1.</p>
         </div>
         <div class="ba-wrap" id="ba-slider">
           <img src="assets/teaser_stereo_before.jpg" alt="Perturbed stereo alignment (4.8 deg error)" />
-          <img class="ba-after" id="ba-after" src="assets/teaser_stereo_after.jpg" alt="After senpai-0.1 (0.4 deg error)" />
-          <div class="ba-divider" id="ba-div"><div class="ba-knob">&harr;</div></div>
+          <img class="ba-after" id="ba-after" src="assets/teaser_stereo_after.jpg" alt="After System Minus One (0.4 deg error)" />
+          <div class="ba-divider" id="ba-div"><div class="ba-knob"><span>&harr;</span></div></div>
           <span class="ba-tag left">Perturbed &middot; 4.8&deg;</span>
-          <span class="ba-tag right">senpai-0.1 &middot; 0.4&deg;</span>
+          <span class="ba-tag right">System &minus;1 &middot; 0.4&deg;</span>
         </div>
       </div>
     </section>
 
-    <!-- 4. METHOD (3 STEPS, ZERO WALL OF TEXT) -->
-    <section id="loop" class="blk reveal">
+    <!-- 5. METHOD (3 MANGA PANELS) -->
+    <section id="loop" class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>How senpai-0.1 Works</h2>
-          <p>Pretrained at scale. Closed around physics.</p>
+          <div class="head-title">
+            <span class="sec-jp">05 // OMNI SENSOR LAYER</span>
+            <h2>How System &minus;1 Works</h2>
+          </div>
+          <p>One omni model across calibration, sync, denoising, and proprioception.</p>
         </div>
         <div class="steps">
           <div class="step">
@@ -151,7 +210,7 @@
             <p>128k steps (~7.5B tokens) across 10 multi-modal rigs and Franka arm proprioception. Zero human labels.</p>
           </div>
           <div class="step">
-            <div class="step-num">02 &middot; ARCHITECTURE</div>
+            <div class="step-num">02 &middot; BASE MODEL (senpai-0.1)</div>
             <h3>Unified 0.53B Sensor VLM</h3>
             <p>DINOv2 ViT-S/14, 4L IMU &amp; 3L hand&ndash;eye encoders into Qwen2.5-0.5B with an fp32 continuous uncertainty head.</p>
           </div>
@@ -164,28 +223,34 @@
       </div>
     </section>
 
-    <!-- 5. CONCISE INTERACTIVE RESULTS -->
-    <section id="results" class="blk reveal">
+    <!-- 6. KEY RESULTS -->
+    <section id="results" class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>Key Results</h2>
-          <p>All numbers verified on exact SO(3) + recomputed KLT.</p>
+          <div class="head-title">
+            <span class="sec-jp">06 // BENCHMARKS</span>
+            <h2>Key Results</h2>
+          </div>
+          <p>Base model senpai-0.1 &middot; exact SO(3) + recomputed KLT.</p>
         </div>
         <div class="pills" id="res-pills">
-          <button class="pill active" data-tab="openvins">OpenVINS (36 cases)</button>
-          <button class="pill" data-tab="okvis">OKVIS2-X (36 cases)</button>
-          <button class="pill" data-tab="zone">Working Zone (2&times;&ndash;3&times;)</button>
-          <button class="pill" data-tab="limits">Honest Limits</button>
+          <button class="pill active" data-tab="openvins"><span>OpenVINS (36 cases)</span></button>
+          <button class="pill" data-tab="okvis"><span>OKVIS2-X (36 cases)</span></button>
+          <button class="pill" data-tab="zone"><span>Working Zone (2&times;&ndash;3&times;)</span></button>
+          <button class="pill" data-tab="limits"><span>Honest Limits</span></button>
         </div>
         <div class="res-card" id="res-panel"></div>
       </div>
     </section>
 
-    <!-- 6. CITE -->
-    <section id="cite" class="blk reveal">
+    <!-- 7. CITE -->
+    <section id="cite" class="blk">
       <div class="wrap">
         <div class="head">
-          <h2>BibTeX</h2>
+          <div class="head-title">
+            <span class="sec-jp">07 // CITATION</span>
+            <h2>BibTeX</h2>
+          </div>
         </div>
         <div class="bib">
           <button class="copy-btn" id="copy-bib">Copy</button>
@@ -201,7 +266,7 @@
   </main>
 
   <footer>
-    <div class="wrap">senpai-0.1 &middot; System Minus One &middot; Kaiwen Yuan</div>
+    <div class="wrap">System Minus One &middot; Base model: senpai-0.1 &middot; Kaiwen Yuan</div>
   </footer>
 
   <script src="app.js"></script>
