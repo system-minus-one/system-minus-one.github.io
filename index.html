@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>senpai-0.1 — System Minus One</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="chakra-bg" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="#top"><span class="seal"></span>senpai-0.1</a>
+      <nav class="nav-links">
+        <a href="#demo">Demos</a>
+        <a href="#explorer">Explorer</a>
+        <a href="#loop">Method</a>
+        <a href="#results">Results</a>
+        <a href="#cite">Cite</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="top" class="hero">
+      <svg class="hero-seal" viewBox="0 0 320 320" aria-hidden="true">
+        <circle cx="160" cy="160" r="144" class="ring-a" />
+        <circle cx="160" cy="160" r="112" class="ring-b" />
+        <circle cx="160" cy="160" r="76" class="ring-c" />
+      </svg>
+      <div class="wrap">
+        <div class="stamp"><span>System &minus;1 &middot; 0.53B Sensor Foundation Model</span></div>
+        <h1 class="hero-title">senpai-0.1</h1>
+        <svg class="brush-line" viewBox="0 0 280 14" aria-hidden="true">
+          <path class="brush-path" d="M6 10 Q140 2 274 7" />
+        </svg>
+        <p class="hero-sub">
+          One self-supervised foundation model to denoise, calibrate, and synchronize any robot—inside an exact-SO(3) calibration loop.
+        </p>
+        <p class="hero-meta">
+          <strong>Kaiwen Yuan</strong> &middot; Mecka
+        </p>
+
+        <div class="actions">
+          <a class="btn hot" href="#demo">Watch Demos</a>
+          <span class="btn soon" aria-disabled="true">Paper &middot; Coming Soon</span>
+          <span class="btn soon" aria-disabled="true">Checkpoints &middot; Coming Soon</span>
+          <a class="btn" href="#cite">BibTeX</a>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-num"><em>45&deg;</em> / <em>450 ms</em></div>
+            <div class="stat-lbl">4.5&times; Beyond Training Range</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">1 &rarr; <em>30 / 36</em></div>
+            <div class="stat-lbl">OKVIS2-X 5-DoF Recovery (+22 vs. Classical)</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num"><em>146&times;</em> Lower ATE</div>
+            <div class="stat-lbl">Streaming Drift Rescue on Held-Out TUM-VI</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. DEMOS -->
+    <section id="demo" class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>Streaming Demos</h2>
+          <p>Uncorrected drift vs. live senpai-0.1 vs. ground truth.</p>
+        </div>
+        <div class="pills" id="video-pills">
+          <button class="pill active" data-demo="room6_drift">TUM-VI room6 &middot; 146&times; Rescue</button>
+          <button class="pill" data-demo="v2_02_drift">EuRoC V2_02 &middot; 5-DoF Drift</button>
+          <button class="pill" data-demo="v2_02_static">EuRoC V2_02 &middot; Divergence &rarr; 4.2 cm</button>
+        </div>
+        <div class="video-frame">
+          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_room6_drift_mid.png">
+            <source src="assets/demo_room6_drift.mp4" type="video/mp4" />
+          </video>
+          <div class="video-bar">
+            <span id="video-caption">Held-out TUM-VI room6 continuous 5-DoF drift: 8.53 m &rarr; 0.059 m online (GT 0.026 m).</span>
+            <span class="badge-red" id="video-badge">146&times; LOWER ATE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE LIVE SCRUBBER -->
+    <section id="explorer" class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>Live Trajectory &amp; 5-DoF Error</h2>
+          <p>Scrub time to watch all trajectories on the same axes.</p>
+        </div>
+        <div class="scrub-card">
+          <div class="scrub-grid">
+            <div class="traj-box">
+              <canvas id="traj-canvas"></canvas>
+              <div class="traj-legend">
+                <span><i class="dot" style="background:#ffffff"></i>GT (<b id="ate-gt">0.026 m</b>)</span>
+                <span><i class="dot" style="background:#ff4d4d"></i>Drifting (<b id="ate-bad">8.53 m</b>)</span>
+                <span><i class="dot" style="background:#10b981"></i>senpai-0.1 + Online (<b id="ate-onl">0.059 m</b>)</span>
+                <span><i class="dot" style="background:#ff9f2e"></i>senpai-0.1 Fixed (<b id="ate-fix">0.156 m</b>)</span>
+              </div>
+            </div>
+            <div class="meters" id="dim-meters"></div>
+          </div>
+          <div class="controls">
+            <button class="play-btn" id="play-btn">Pause</button>
+            <input type="range" id="time-slider" min="0" max="100" value="100" />
+            <span class="time-readout" id="time-label">0.0 s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BEFORE / AFTER ALIGNMENT -->
+    <section class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>One-Pass Stereo Alignment</h2>
+          <p>Drag to compare perturbed input vs. senpai-0.1.</p>
+        </div>
+        <div class="ba-wrap" id="ba-slider">
+          <img src="assets/teaser_stereo_before.jpg" alt="Perturbed stereo alignment (4.8 deg error)" />
+          <img class="ba-after" id="ba-after" src="assets/teaser_stereo_after.jpg" alt="After senpai-0.1 (0.4 deg error)" />
+          <div class="ba-divider" id="ba-div"><div class="ba-knob">&harr;</div></div>
+          <span class="ba-tag left">Perturbed &middot; 4.8&deg;</span>
+          <span class="ba-tag right">senpai-0.1 &middot; 0.4&deg;</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. METHOD (3 STEPS, ZERO WALL OF TEXT) -->
+    <section id="loop" class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>How senpai-0.1 Works</h2>
+          <p>Pretrained at scale. Closed around physics.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">01 &middot; PRETRAIN</div>
+            <h3>6.14M Self-Supervised Windows</h3>
+            <p>128k steps (~7.5B tokens) across 10 multi-modal rigs and Franka arm proprioception. Zero human labels.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">02 &middot; ARCHITECTURE</div>
+            <h3>Unified 0.53B Sensor VLM</h3>
+            <p>DINOv2 ViT-S/14, 4L IMU &amp; 3L hand&ndash;eye encoders into Qwen2.5-0.5B with an fp32 continuous uncertainty head.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">03 &middot; THE CALIBRATION LOOP</div>
+            <h3>Exact-SO(3) Gated Updates</h3>
+            <p>Re-renders views under corrected calibration each pass, gates by uncertainty, and feeds unmodified SLAM.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CONCISE INTERACTIVE RESULTS -->
+    <section id="results" class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>Key Results</h2>
+          <p>All numbers verified on exact SO(3) + recomputed KLT.</p>
+        </div>
+        <div class="pills" id="res-pills">
+          <button class="pill active" data-tab="openvins">OpenVINS (36 cases)</button>
+          <button class="pill" data-tab="okvis">OKVIS2-X (36 cases)</button>
+          <button class="pill" data-tab="zone">Working Zone (2&times;&ndash;3&times;)</button>
+          <button class="pill" data-tab="limits">Honest Limits</button>
+        </div>
+        <div class="res-card" id="res-panel"></div>
+      </div>
+    </section>
+
+    <!-- 6. CITE -->
+    <section id="cite" class="blk reveal">
+      <div class="wrap">
+        <div class="head">
+          <h2>BibTeX</h2>
+        </div>
+        <div class="bib">
+          <button class="copy-btn" id="copy-bib">Copy</button>
+<pre id="bib-text">@article{yuan2026senpai,
+  title  = {System Minus One and a Base Foundation Model for Robotics},
+  author = {Yuan, Kaiwen},
+  year   = {2026},
+  note   = {Preprint}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">senpai-0.1 &middot; System Minus One &middot; Kaiwen Yuan</div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
