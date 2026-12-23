@@ -1,4 +1,4 @@
-/* System Minus One (senpai-0.1) — Anime Chakra Canvas & Minimal Interactive Telemetry */
+/* System Minus One (SmO-0.1) — Anime Chakra Canvas & Minimal Interactive Telemetry */
 (() => {
   "use strict";
 
@@ -8,24 +8,24 @@
       poster: "assets/demo_v2_02_drift_mid.png",
       json: "data/demo_v2_02_drift.json",
       hud: "EUROC::V2_02 · s=0.3",
-      caption: "EuRoC V2_02 continuous 5-DoF drift: all 5 dims strictly improved (PP 4.75 \u2192 2.72 px), ATE 1.42 m \u2192 0.181 m online (13\u00d7 fixed).",
-      badge: "5/5 DIMS IMPROVED",
+      caption: "EuRoC V2_02 continuous 5-parameter drift: all 5 groups strictly improved (PP 4.75 \u2192 2.70 px), ATE 1.42 m \u2192 0.131 m online (11\u00d7; 2.27 m \u2192 0.267 m, 8.5\u00d7 fixed).",
+      badge: "5/5 GROUPS IMPROVED · 11\u00d7",
     },
     v1_02_mild: {
       mp4: "assets/demo_v1_02_mild.mp4",
       poster: "assets/demo_v1_02_mild_mid.png",
       json: "data/demo_v1_02_mild.json",
       hud: "EUROC::V1_02 · s=0.1",
-      caption: "EuRoC V1_02 subtle everyday drift (< 1\u00b0, 8 ms, 1.8 px): all 5 dims improved (PP 1.75 \u2192 1.34 px), ATE 0.98 m \u2192 0.164 m (6\u00d7).",
-      badge: "SUBTLE DRIFT · 6\u00d7",
+      caption: "EuRoC V1_02 subtle everyday drift (< 1\u00b0, 8 ms, 1.8 px): all 5 groups improved (PP 1.75 \u2192 1.35 px), ATE 0.98 m \u2192 0.748 m online (0.628 m fixed).",
+      badge: "SUBTLE DRIFT · 5/5 CLEAN",
     },
     room5_drift: {
       mp4: "assets/demo_room5_drift.mp4",
       poster: "assets/demo_room5_drift_mid.png",
       json: "data/demo_room5_drift.json",
       hud: "TUM-VI::ROOM5 (HELD-OUT)",
-      caption: "Held-out TUM-VI room5 fisheye drift: PP drops 4.4\u00d7 (2.57 \u2192 0.58 px), stereo 1.83\u00b0 \u2192 0.10\u00b0, ATE 3.98 m \u2192 0.199 m (20\u00d7).",
-      badge: "HELD-OUT · 20\u00d7 ATE",
+      caption: "Held-out TUM-VI room5 fisheye drift: PP drops 4.4\u00d7 (2.57 \u2192 0.58 px), stereo 1.83\u00b0 \u2192 0.10\u00b0, ATE 3.98 m \u2192 0.163 m online (24\u00d7).",
+      badge: "HELD-OUT · 24\u00d7 ATE",
     },
   };
 
@@ -300,6 +300,928 @@
     wrap.addEventListener("pointerup", () => { dragging = false; });
   }
 
+  // ---------- 3b. Ora-Omni Inspired Interactive Token-Stream Architecture ----------
+  function initOraArchitecture() {
+    const svg = document.getElementById("arch-svg");
+    const card = document.getElementById("ora-card");
+    const stage = document.getElementById("ora-stage");
+    const tip = document.getElementById("arch-tooltip");
+    if (!svg || !card || !stage) return;
+
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (tag, attrs = {}, text = null) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text !== null) n.textContent = text;
+      return n;
+    };
+
+    const MODES = {
+      spatial: {
+        promptText: '"Graph: stereo cam0/cam1 + imu0. Task: estimate extrinsics, clock offset & intrinsics."',
+        viewThumb: "assets/view_stereo.jpg",
+        viewTitle: "Warped Stereo & Motion Views",
+        viewSpec: "DINOv2 ViT-S/14 (22.1M) + 2\u00d72 AttnPool (1.9M) \u00b7 64 patch + 1 global tok/view",
+        imuTitle: "Inertial Stream Tokens",
+        imuSpec: "4-Layer Transformer (8.4M, d=384, 10-samp. groups) + StreamBranch (0.2M)",
+        pairTitle: "KLT\u2013Gyro Motion Pairs + LS Solver",
+        pairSpec: "3-Layer Set-Transformer PairEncoder (6.8M, \u2264128 pairs) + zero-init linear LS skip",
+        phases: [
+          {
+            badge: "PASS 1 \u00b7 PREFILL",
+            mark: "1. Prefill",
+            sub: "Physics renderer warps cross-sensor views under G\u2080; graph prompt, views, IMU & motion pairs stream into SmO-0.1 in parallel.",
+            viewTag: "renderer \u00b7 G\u2080",
+            viewImg: "assets/teaser_stereo_before.jpg",
+            errText: "4.8\u00b0 err",
+            errCls: "",
+            slamStatus: "PERTURBED",
+            slamCls: "",
+            slamMetric: "OpenVINS / OKVIS2-X",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["rot (stereo)", "prefilling...", "wait", "WAIT"],
+              ["clk (cam\u2013IMU)", "prefilling...", "wait", "WAIT"],
+              ["pp (cam0/1)", "prefilling...", "wait", "WAIT"],
+            ],
+            liveWires: ["w-ctx"],
+            backboneLive: true,
+            replyShow: false,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "PASS 1 \u00b7 DECODE",
+            mark: "2. Decode",
+            sub: "fp32 cross-attention head + zero-init linear LS skip decode all <NUM> slots & Laplace uncertainties in one parallel forward pass.",
+            viewTag: "renderer \u00b7 G\u2080",
+            viewImg: "assets/teaser_stereo_before.jpg",
+            errText: "4.8\u00b0 err",
+            errCls: "",
+            slamStatus: "DECODING",
+            slamCls: "is-mid",
+            slamMetric: "1 pass \u00b7 fp32 head",
+            graphOn: false,
+            imuOn: true,
+            diag: [
+              ["rot (stereo)", "-4.40\u00b0 \u00b1 0.08\u00b0", "wait", "EVAL"],
+              ["clk (cam\u2013IMU)", "+42.1 ms \u00b1 0.9 ms", "wait", "EVAL"],
+              ["pp (cam0/1)", "+0.30 px \u00b1 1.2 px", "wait", "EVAL"],
+            ],
+            liveWires: ["w-skip", "w-head", "w-stream"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: true,
+            viewLive: false,
+            slamLive: false,
+            loopLive: false,
+            streamLive: true,
+          },
+          {
+            badge: "PASS 1 \u00b7 GATE",
+            mark: "3. Gate",
+            sub: "Uncertainty gate checks b < \u03c4 and |a| > 3\u221a2\u00b7b/\u221an \u2014 stereo & clock PASS; noisy pp is safely kept nominal.",
+            viewTag: "renderer \u00b7 G\u2081",
+            viewImg: "assets/teaser_stereo_after.jpg",
+            errText: "0.4\u00b0 err",
+            errCls: "is-mid",
+            slamStatus: "GATED G\u2081",
+            slamCls: "is-mid",
+            slamMetric: "2 accepted \u00b7 1 nominal",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["rot (stereo)", "-4.40\u00b0 \u00b1 0.08\u00b0", "pass", "ACCEPT"],
+              ["clk (cam\u2013IMU)", "+42.1 ms \u00b1 0.9 ms", "pass", "ACCEPT"],
+              ["pp (cam0/1)", "+0.30 px \u00b1 1.2 px", "rej", "NOMINAL"],
+            ],
+            liveWires: ["w-gate", "w-stream"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: true,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: true,
+          },
+          {
+            badge: "LOOP \u00b7 RE-RENDER",
+            mark: "4. Loop",
+            sub: "Sensor-Layer Loop commits G\u2081 = G\u2080 \u2295 A\u2080(\u0394\u2080) (SO(3) + scalar update) and re-renders fresh aligned views into Pass 2.",
+            viewTag: "re-render \u00b7 G\u2081",
+            viewImg: "assets/teaser_stereo_after.jpg",
+            errText: "0.4\u00b0 \u2192 0.1\u00b0",
+            errCls: "is-mid",
+            slamStatus: "LOOP PASS 2",
+            slamCls: "is-mid",
+            slamMetric: "r = 2 of 8 \u00b7 re-warped",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["rot (residual)", "-0.31\u00b0 \u00b1 0.04\u00b0", "pass", "ACCEPT"],
+              ["clk (residual)", "+0.5 ms \u00b1 0.2 ms", "pass", "ACCEPT"],
+              ["pp (residual)", "+0.1 px \u00b1 0.9 px", "rej", "NOMINAL"],
+            ],
+            liveWires: ["w-loop", "w-ctx"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: true,
+            streamLive: false,
+          },
+          {
+            badge: "CONVERGED \u00b7 SLAM",
+            mark: "5. SLAM",
+            sub: "Residual error reaches fixed point (0.1\u00b0 stereo, <1 ms clock); gated graph G* + StreamBranch IMU feed unmodified SLAM.",
+            viewTag: "converged \u00b7 G*",
+            viewImg: "assets/teaser_stereo_truth.jpg",
+            errText: "0.1\u00b0 \u00b7 LOCKED",
+            errCls: "is-ok",
+            slamStatus: "LOCKED \u00b7 0/189",
+            slamCls: "is-ok",
+            slamMetric: "33/36 OpenVINS \u00b7 30/36 OKVIS (+focal; 19 alone)",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["rot (stereo)", "0.11\u20130.15\u00b0 residual", "pass", "FIXED PT"],
+              ["clk (cam\u2013IMU)", "0.24\u20130.57 ms residual", "pass", "FIXED PT"],
+              ["gate status", "all |a| < thr", "pass", "FAIL-SAFE"],
+            ],
+            liveWires: ["w-gate", "w-stream"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: true,
+            loopLive: false,
+            streamLive: true,
+          },
+        ],
+      },
+      lidar: {
+        promptText: '"Graph: 64-beam LiDAR + RGB cam0. Task: estimate 6-DoF SE(3) LiDAR\u2013camera extrinsics & clock offset."',
+        viewThumb: "assets/view_lidar.jpg",
+        viewTitle: "Projected LiDAR Depth/Intensity Overlay",
+        viewSpec: "KITTI 192\u00d7640 / Hilti 240\u00d7320 rasters \u00b7 DINOv2 ViT-S/14 (22.1M) + AttnPool",
+        imuTitle: "Inertial Stream Tokens",
+        imuSpec: "Shared 4L Inertial Transformer (8.4M) \u00b7 optional for LiDAR-only graphs",
+        pairTitle: "Motion Priors (Optional)",
+        pairSpec: "Language graph prompt adapts slots automatically to LiDAR\u2013camera SE(3) edges",
+        phases: [
+          {
+            badge: "PASS 1 \u00b7 PREFILL",
+            mark: "1. Prefill",
+            sub: "Physics renderer projects LiDAR sweeps onto cam0 under nominal SE(3) extrinsics G\u2080 across clock hypotheses.",
+            viewTag: "LiDAR\u2013cam \u00b7 G\u2080",
+            viewImg: "assets/view_lidar.jpg",
+            errText: "0.99\u00b0 / 6.2 cm",
+            errCls: "",
+            slamStatus: "MISALIGNED",
+            slamCls: "",
+            slamMetric: "7 real cross-date KITTI drives",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["LiDAR\u2013cam rot", "prefilling...", "wait", "WAIT"],
+              ["LiDAR\u2013cam trans", "prefilling...", "wait", "WAIT"],
+              ["dense flow aux", "active in pretrain", "rej", "TRAIN"],
+            ],
+            liveWires: ["w-ctx"],
+            backboneLive: true,
+            replyShow: false,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "PASS 1 \u00b7 DECODE",
+            mark: "2. Decode",
+            sub: "Shared DINOv2 + Qwen2.5-0.5B backbone fuses image edges with LiDAR depth projections to emit 6-DoF SE(3) <NUM> slots.",
+            viewTag: "LiDAR\u2013cam \u00b7 G\u2080",
+            viewImg: "assets/view_lidar.jpg",
+            errText: "fp32 SE(3)",
+            errCls: "is-mid",
+            slamStatus: "DECODING",
+            slamCls: "is-mid",
+            slamMetric: "1 forward pass",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["LiDAR\u2013cam rot", "0.99\u00b0 \u2192 0.56\u00b0 (raw)", "wait", "EVAL"],
+              ["LiDAR\u2013cam trans", "6-DoF SE(3) slot", "wait", "EVAL"],
+              ["LiDAR\u2013cam clk", "frame offset slot", "wait", "EVAL"],
+            ],
+            liveWires: ["w-skip", "w-head"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: true,
+            viewLive: false,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "PASS 1 \u00b7 GATE",
+            mark: "3. Gate",
+            sub: "Uncertainty gate (\u03c4(rot)=0.42\u00b0, \u03c4(trans)=2.45 cm) admits confident SE(3) updates and holds 0.00\u00b0/0.00 cm on calibrated GT.",
+            viewTag: "LiDAR\u2013cam \u00b7 G\u2081",
+            viewImg: "assets/view_lidar.jpg",
+            errText: "0.57\u00b0 gated",
+            errCls: "is-mid",
+            slamStatus: "GATED G\u2081",
+            slamCls: "is-mid",
+            slamMetric: "0.00\u00b0 / 0.00 cm on GT",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["LiDAR\u2013cam rot", "0.99\u00b0 \u2192 0.57\u00b0 (gated)", "pass", "ACCEPT"],
+              ["GT fixed point", "0.00\u00b0 / 0.00 cm", "pass", "EXACT"],
+              ["unseen rig", "b > \u03c4", "rej", "FAIL-SAFE"],
+            ],
+            liveWires: ["w-gate"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: true,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "LOOP \u00b7 SE(3) RE-RENDER",
+            mark: "4. Loop",
+            sub: "Full 6-DoF left SE(3) composition T(r+1) = exp(\u0394\u03c1, \u0394\u03c9)\u00b7T(r) re-projects scans over 5 passes (rot 20\u00b0 \u2192 0.55\u00b0 synth.).",
+            viewTag: "re-projected \u00b7 G\u2085",
+            viewImg: "assets/view_lidar.jpg",
+            errText: "SE(3) loop r=5",
+            errCls: "is-mid",
+            slamStatus: "REFINING",
+            slamCls: "is-mid",
+            slamMetric: "same 536.4M unified weights",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["cross-date rot", "0.39\u00b0 gated (0.34\u00b0 raw)", "pass", "REFINED"],
+              ["synth. 10\u00b0/20\u00b0", "0.33\u00b0 / 0.55\u00b0", "pass", "REFINED"],
+              ["cm-scale trans.", "6.19 \u2192 6.09 cm", "rej", "OPEN"],
+            ],
+            liveWires: ["w-loop", "w-ctx"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: true,
+            streamLive: false,
+          },
+          {
+            badge: "ALIGNED \u00b7 SAFE",
+            mark: "5. SLAM",
+            sub: "Unified Stage-4b weights cut cross-date rotations to 0.39\u00b0 gated (0.34\u00b0 ungated) and keep FAST-LIVO2 fail-safe.",
+            viewTag: "aligned \u00b7 G*",
+            viewImg: "assets/view_lidar.jpg",
+            errText: "0.39\u00b0 \u00b7 GATED",
+            errCls: "is-ok",
+            slamStatus: "FAIL-SAFE OK",
+            slamCls: "is-ok",
+            slamMetric: "0 degradations on FAST-LIVO2",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["cross-date rot", "0.99\u00b0 \u2192 0.39\u00b0 (0.34\u00b0)", "pass", "ALIGNED"],
+              ["cm-scale trans.", "limited gain (open)", "rej", "HONEST"],
+              ["FAST-LIVO2", "0 degraded runs", "pass", "FAIL-SAFE"],
+            ],
+            liveWires: ["w-gate"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: true,
+            loopLive: false,
+            streamLive: false,
+          },
+        ],
+      },
+      imu: {
+        promptText: '"Graph: cam0 + 200Hz imu0. Task: estimate IMU noise floor, gyro bias & denoise stream."',
+        viewThumb: "assets/view_motion.jpg",
+        viewTitle: "Gyro-Predicted Camera Motion View",
+        viewSpec: "Visual\u2013inertial consistency view + 10-sample IMU token stream",
+        imuTitle: "4L Inertial Transformer + StreamBranch",
+        imuSpec: "InertialEncoder (8.4M) feeds Qwen2.5-0.5B; StreamBranch (0.2M, 5\u00d7Conv1d) denoises sample-rate IMU",
+        pairTitle: "KLT\u2013Gyro Bias Priors",
+        pairSpec: "Linear solver skip feeds gyro bias estimate directly into fp32 number head",
+        phases: [
+          {
+            badge: "IMU \u00b7 ENCODE",
+            mark: "1. Prefill",
+            sub: "Raw 1 s inertial samples enter the 4-layer Inertial Transformer (10-sample groups) alongside gyro-warped camera views.",
+            viewTag: "cam\u2013IMU motion",
+            viewImg: "assets/view_motion.jpg",
+            errText: "noisy IMU",
+            errCls: "",
+            slamStatus: "NOISY STREAM",
+            slamCls: "",
+            slamMetric: "uncalibrated bias + noise",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["IMU noise mult.", "encoding...", "wait", "WAIT"],
+              ["gyro bias (3D)", "encoding...", "wait", "WAIT"],
+              ["StreamBranch", "5\u00d7Conv1d ready", "wait", "WAIT"],
+            ],
+            liveWires: ["w-ctx"],
+            backboneLive: true,
+            replyShow: false,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "IMU \u00b7 DECODE",
+            mark: "2. Decode",
+            sub: "SmO-0.1 jointly predicts relative noise multiplier, 3-DoF gyro bias (via linear LS skip), and sample-rate corrections.",
+            viewTag: "cam\u2013IMU motion",
+            viewImg: "assets/view_motion.jpg",
+            errText: "3-part IMU out",
+            errCls: "is-mid",
+            slamStatus: "DENOISING",
+            slamCls: "is-mid",
+            slamMetric: "noise + bias + stream",
+            graphOn: false,
+            imuOn: true,
+            diag: [
+              ["IMU noise mult.", "\u00d71.42 \u00b1 0.08", "pass", "PRED"],
+              ["gyro bias (3D)", "0.93\u00d7 classical", "pass", "PRED"],
+              ["StreamBranch", "\u00b120-samp. Conv1d", "pass", "ACTIVE"],
+            ],
+            liveWires: ["w-skip", "w-head", "w-stream"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: true,
+            viewLive: false,
+            slamLive: false,
+            loopLive: false,
+            streamLive: true,
+          },
+          {
+            badge: "IMU \u00b7 GATE",
+            mark: "3. Gate",
+            sub: "Uncertainty gating validates noise-floor and bias slots while StreamBranch outputs clean sample-rate gyro streams.",
+            viewTag: "bias removed",
+            viewImg: "assets/view_motion.jpg",
+            errText: "1.94\u00b0 open-loop",
+            errCls: "is-mid",
+            slamStatus: "STREAM READY",
+            slamCls: "is-mid",
+            slamMetric: "\u226520% gyro err drop (3/6 rigs)",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["IMU noise mult.", "\u00d71.42 \u00b1 0.08", "pass", "ACCEPT"],
+              ["gyro bias", "1.94\u00b0 EuRoC att.", "pass", "ACCEPT"],
+              ["StreamBranch", "never worsens", "pass", "CLEAN"],
+            ],
+            liveWires: ["w-gate", "w-stream"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: true,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: true,
+          },
+          {
+            badge: "IMU \u00b7 STREAM",
+            mark: "4. Loop",
+            sub: "Sample-rate denoised IMU flows directly from StreamBranch (0.2M) into unmodified estimators in native format.",
+            viewTag: "clean IMU",
+            viewImg: "assets/view_motion.jpg",
+            errText: "native format",
+            errCls: "is-ok",
+            slamStatus: "FEEDING SLAM",
+            slamCls: "is-ok",
+            slamMetric: "drop-in IMU stream",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["gyro RMSE", "-20%+ on 3/6 rigs", "pass", "CLEAN"],
+              ["open-loop att.", "1.94\u00b0 vs 2.21\u00b0", "pass", "BETTER"],
+              ["OpenVINS ATE", "1.00 ratio (safe)", "rej", "NEUTRAL"],
+            ],
+            liveWires: ["w-stream", "w-ctx"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: true,
+            loopLive: false,
+            streamLive: true,
+          },
+          {
+            badge: "IMU \u00b7 UNIFIED",
+            mark: "5. SLAM",
+            sub: "Inertial denoising, noise characterization, and bias estimation run inside the exact same 536.4M weights as calibration.",
+            viewTag: "unified IMU",
+            viewImg: "assets/view_motion.jpg",
+            errText: "0 arch changes",
+            errCls: "is-ok",
+            slamStatus: "UNIFIED OMNI",
+            slamCls: "is-ok",
+            slamMetric: "noise + bias + StreamBranch",
+            graphOn: true,
+            imuOn: true,
+            diag: [
+              ["noise + bias", "gated into config", "pass", "ACTIVE"],
+              ["StreamBranch", "0.2M Conv1d", "pass", "ACTIVE"],
+              ["shared weights", "0 extra backbone", "pass", "OMNI"],
+            ],
+            liveWires: ["w-gate", "w-stream"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: true,
+            loopLive: false,
+            streamLive: true,
+          },
+        ],
+      },
+      arm: {
+        promptText: '"Graph: Franka joint encoders (FK) + wrist cam0. Task: sync joint\u2013camera delay & hand\u2013eye."',
+        viewThumb: "assets/view_motion.jpg",
+        viewTitle: "Wrist-Camera Motion Views",
+        viewSpec: "Recorded DROID episodes (no planned calibration trajectory or URDF mesh needed)",
+        imuTitle: "Joint Encoders via Forward Kinematics",
+        imuSpec: "Flange angular velocity directly replaces gyroscope in the exact same 4L Inertial Transformer",
+        pairTitle: "Kinematic Hand\u2013Eye Motion Pairs",
+        pairSpec: "Same 3L Set-Transformer PairEncoder (6.8M) + LS hand\u2013eye solver tokens",
+        phases: [
+          {
+            badge: "ARM \u00b7 FK PREFILL",
+            mark: "1. Prefill",
+            sub: "Franka joint-encoder velocities via forward kinematics plug directly into the inertial token slots \u2014 zero architectural changes.",
+            viewTag: "wrist cam \u00b7 FK",
+            viewImg: "assets/view_motion.jpg",
+            errText: "DROID episode",
+            errCls: "",
+            slamStatus: "UNSYNCED ARM",
+            slamCls: "",
+            slamMetric: "78 held-out DROID episodes (2 labs)",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["joint\u2013cam clk", "encoding FK...", "wait", "WAIT"],
+              ["hand\u2013eye rot", "encoding FK...", "wait", "WAIT"],
+              ["arch changes", "zero (shared)", "pass", "OMNI"],
+            ],
+            liveWires: ["w-ctx"],
+            backboneLive: true,
+            replyShow: false,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "ARM \u00b7 DECODE",
+            mark: "2. Decode",
+            sub: "Shared PairEncoder + Qwen2.5-0.5B attend over FK flange motion and wrist-camera tracks in recorded manipulation episodes.",
+            viewTag: "wrist cam \u00b7 FK",
+            viewImg: "assets/view_motion.jpg",
+            errText: "1-pass fp32",
+            errCls: "is-mid",
+            slamStatus: "SOLVING FK",
+            slamCls: "is-mid",
+            slamMetric: "no target / no URDF",
+            graphOn: false,
+            imuOn: false,
+            diag: [
+              ["joint\u2013cam clk", "0.22\u00d7 raw err", "wait", "EVAL"],
+              ["hand\u2013eye rot", "0.74\u00d7 spread", "wait", "EVAL"],
+              ["10 mobile rigs", "0% degradation", "pass", "SAFE"],
+            ],
+            liveWires: ["w-skip", "w-head"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: true,
+            viewLive: false,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "ARM \u00b7 GATE",
+            mark: "3. Gate",
+            sub: "Joint-to-image latency matches classical hand\u2013eye sync (0.22\u00d7 raw error); uncertain wrist rotation is honestly flagged.",
+            viewTag: "wrist cam \u00b7 sync",
+            viewImg: "assets/view_motion.jpg",
+            errText: "0.22\u00d7 delay err",
+            errCls: "is-ok",
+            slamStatus: "CLOCK SYNCED",
+            slamCls: "is-ok",
+            slamMetric: "matches classical hand\u2013eye",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["joint\u2013cam clk", "0.22\u00d7 raw err", "pass", "ACCEPT"],
+              ["hand\u2013eye rot", "0.74\u00d7 (partial)", "rej", "HONEST"],
+              ["mobile rigs", "0% regression", "pass", "UNIFIED"],
+            ],
+            liveWires: ["w-gate"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: true,
+            viewLive: true,
+            slamLive: false,
+            loopLive: false,
+            streamLive: false,
+          },
+          {
+            badge: "ARM \u00b7 LOOP",
+            mark: "4. Loop",
+            sub: "The exact same closed-loop graph interface treats robot-arm proprioception as just another sensor node in System Minus One.",
+            viewTag: "sensor graph",
+            viewImg: "assets/view_motion.jpg",
+            errText: "unified graph",
+            errCls: "is-ok",
+            slamStatus: "PROPRIO NODE",
+            slamCls: "is-ok",
+            slamMetric: "arm + mobile in 1 model",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["joint encoders", "= inertial node", "pass", "UNIFIED"],
+              ["wrist camera", "= cam edge", "pass", "UNIFIED"],
+              ["DROID episodes", "157 train / 78 val", "pass", "HELD-OUT"],
+            ],
+            liveWires: ["w-loop", "w-ctx"],
+            backboneLive: true,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: false,
+            loopLive: true,
+            streamLive: false,
+          },
+          {
+            badge: "ARM \u00b7 OMNI",
+            mark: "5. SLAM",
+            sub: "Adding 157 DROID episodes in Stage 4 unifies arm proprioception without degrading a single mobile-robot rig.",
+            viewTag: "omni ready",
+            viewImg: "assets/view_motion.jpg",
+            errText: "SYNCED \u00b7 OMNI",
+            errCls: "is-ok",
+            slamStatus: "OMNI LAYER",
+            slamCls: "is-ok",
+            slamMetric: "10 rigs + Franka arm",
+            graphOn: true,
+            imuOn: false,
+            diag: [
+              ["joint\u2013cam sync", "0.22\u00d7 error", "pass", "SYNCED"],
+              ["hand\u2013eye rot", "open future work", "rej", "LIMIT"],
+              ["mobile transfer", "0% regression", "pass", "VERIFIED"],
+            ],
+            liveWires: ["w-gate"],
+            backboneLive: false,
+            replyShow: true,
+            diagLive: false,
+            viewLive: true,
+            slamLive: true,
+            loopLive: false,
+            streamLive: false,
+          },
+        ],
+      },
+    };
+
+    // Build reusable Ora-style SVG structure
+    const defs = el("defs");
+    const marker = (id, color) => {
+      const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5.5, markerHeight: 5.5, orient: "auto-start-reverse" });
+      m.appendChild(el("path", { d: "M 0 1.2 L 9 5 L 0 8.8 z", fill: color }));
+      return m;
+    };
+    defs.appendChild(marker("arr-red", "#ff5745"));
+    defs.appendChild(marker("arr-amber", "#f0b44b"));
+    defs.appendChild(marker("arr-blue", "#63a4de"));
+    defs.appendChild(marker("arr-green", "#5cc98f"));
+    svg.appendChild(defs);
+
+    const addWireGroup = (id, d, color, markerId, dashed = false) => {
+      const g = el("g", { id, class: "ora-wire-group" });
+      g.appendChild(el("path", { d, class: "ora-wire-aura", stroke: color }));
+      const bodyAttrs = { d, class: "ora-wire-body", stroke: color, "marker-end": `url(#${markerId})` };
+      if (dashed) bodyAttrs["stroke-dasharray"] = "5 4";
+      g.appendChild(el("path", bodyAttrs));
+      g.appendChild(el("path", { d, class: "ora-wire-flow", stroke: "#fff5f0" }));
+      svg.appendChild(g);
+      return g;
+    };
+
+    // Orthogonal wires (Ora style)
+    const wCtx = addWireGroup("w-ctx", "M 225 170 L 225 142 M 365 170 L 365 142 M 495 170 L 495 142", "#63a4de", "arr-blue");
+    const wSkip = addWireGroup("w-skip", "M 512 184 L 574 184 L 574 44 L 548 44", "#f0b44b", "arr-amber", true);
+    const wHead = addWireGroup("w-head", "M 476 92 L 476 66", "#ff5745", "arr-red");
+    const wGate = addWireGroup("w-gate", "M 546 38 L 598 38", "#ff5745", "arr-red");
+    const wStream = addWireGroup("w-stream", "M 278 242 L 278 256 L 598 256", "#5cc98f", "arr-green");
+    const wLoop = addWireGroup("w-loop", "M 596 278 L 154 278 L 154 242", "#ff5745", "arr-red", true);
+
+    // Top-center Emitted Output Box (<NUM> slots + diagnosis)
+    const replyBox = el("rect", { x: 256, y: 12, width: 290, height: 52, rx: 4, fill: "#19111c", stroke: "#ff5745", "stroke-width": 1.4 });
+    svg.appendChild(replyBox);
+    svg.appendChild(el("text", { x: 266, y: 26, fill: "#ff8e80", "font-size": 9.5, "font-weight": 800 }, "1-PASS fp32 NUMBER HEAD (3.2M)"));
+    const replyChipsG = el("g", { id: "ora-reply-chips" });
+    for (let i = 0; i < 5; i++) {
+      replyChipsG.appendChild(el("rect", {
+        x: 266 + i * 20, y: 34, width: 15, height: 15, rx: 2.5,
+        fill: "#ff5745", stroke: "#ffd2cc", "stroke-width": 0.9,
+        class: "ora-tok-chip is-sweep",
+        style: `animation-delay:${(i * 0.14).toFixed(2)}s`,
+        "data-tip-kind": "num",
+        "data-tip-idx": i,
+      }));
+    }
+    replyChipsG.appendChild(el("text", { x: 372, y: 45, fill: "#f3eaf2", "font-size": 9.5, "font-weight": 700 }, "(v\u0302\u1d62, log b\u0302\u1d62)"));
+    for (let i = 0; i < 2; i++) {
+      replyChipsG.appendChild(el("rect", {
+        x: 452 + i * 20, y: 34, width: 15, height: 15, rx: 2.5,
+        fill: "#a8c95e", stroke: "#e4f2c2", "stroke-width": 0.9,
+        class: "ora-tok-chip",
+        "data-tip-kind": "diag",
+        "data-tip-idx": i,
+      }));
+    }
+    replyChipsG.appendChild(el("text", { x: 496, y: 45, fill: "#cbe291", "font-size": 9.2, "font-weight": 700 }, "diag."));
+    svg.appendChild(replyChipsG);
+
+    // Centerpiece Backbone Bar (SmO-0.1 / Qwen2.5-0.5B)
+    const bbRect = el("rect", {
+      x: 16, y: 92, width: 530, height: 48, rx: 5,
+      fill: "url(#bb-grad)", stroke: "#f0b44b", "stroke-width": 1.6, class: "ora-backbone-rect",
+    });
+    const bbGrad = el("linearGradient", { id: "bb-grad", x1: "0%", y1: "0%", x2: "100%", y2: "0%" });
+    bbGrad.appendChild(el("stop", { offset: "0%", "stop-color": "#3d141c" }));
+    bbGrad.appendChild(el("stop", { offset: "52%", "stop-color": "#581b18" }));
+    bbGrad.appendChild(el("stop", { offset: "100%", "stop-color": "#4f2c12" }));
+    defs.appendChild(bbGrad);
+    svg.appendChild(bbRect);
+    svg.appendChild(el("text", { x: 281, y: 112, "text-anchor": "middle", fill: "#ffffff", "font-size": 12.5, "font-weight": 900 }, "SmO-0.1   \u00b7   Qwen2.5-0.5B Backbone"));
+    svg.appendChild(el("text", { x: 281, y: 129, "text-anchor": "middle", fill: "#ffd39c", "font-size": 9.2, "font-weight": 700 }, "24L GQA (d=896, 493.8M LM \u00b7 536.4M unified)  \u00b7  direct-view cross-attn + linear LS skip"));
+
+    // Two Ora-style horizontal context & fp32-skip bars
+    svg.appendChild(el("text", { x: 18, y: 164, fill: "#8dc2f0", "font-size": 8.6, "font-weight": 800 }, "MULTIMODAL CONTEXT (1\u20131.5k TOK)"));
+    svg.appendChild(el("rect", { x: 16, y: 169, width: 530, height: 5, rx: 2.5, fill: "rgba(99, 164, 222, 0.55)" }));
+    svg.appendChild(el("text", { x: 18, y: 187, fill: "#f5c570", "font-size": 8.6, "font-weight": 800 }, "fp32 DIRECT SKIP"));
+    svg.appendChild(el("rect", { x: 114, y: 181, width: 398, height: 5, rx: 2.5, fill: "rgba(240, 180, 75, 0.65)" }));
+
+    // Unified Token Stream Rail
+    svg.appendChild(el("rect", { x: 16, y: 196, width: 530, height: 32, rx: 4, fill: "rgba(255,255,255,0.04)", stroke: "rgba(255,255,255,0.14)", "stroke-width": 1 }));
+    const tokSlide = el("g", { class: "ora-tok-slide", id: "ora-tok-slide" });
+
+    const TOK_GROUPS = [
+      { kind: "prompt", x0: 24, n: 3, fill: "#cfc2aa", stroke: "#7a6f5d", lbl: "graph", sub: "prompt" },
+      { kind: "view",   x0: 88, n: 7, fill: "#63a4de", stroke: "#235380", lbl: "rendered views", sub: "DINOv2 (24M)" },
+      { kind: "imu",    x0: 230, n: 4, fill: "#5cc98f", stroke: "#1f6a42", lbl: "IMU / arm FK", sub: "4L-Tf (8.4M)" },
+      { kind: "pair",   x0: 318, n: 4, fill: "#f0b44b", stroke: "#8f5f10", lbl: "KLT\u2013gyro + LS", sub: "Set-Tf (6.8M)" },
+      { kind: "instr",  x0: 406, n: 3, fill: "#cfc2aa", stroke: "#7a6f5d", lbl: "task", sub: "instr." },
+      { kind: "slot",   x0: 468, n: 4, fill: "#ff5745", stroke: "#ffd2cc", lbl: "<NUM> slots", sub: "parallel" },
+    ];
+    const caretRect = el("rect", { x: 464, y: 201, width: 78, height: 22, rx: 3, class: "ora-caret" });
+    tokSlide.appendChild(caretRect);
+
+    for (const grp of TOK_GROUPS) {
+      for (let i = 0; i < grp.n; i++) {
+        tokSlide.appendChild(el("rect", {
+          x: grp.x0 + i * 18, y: 205, width: 14, height: 14, rx: 2.2,
+          fill: grp.fill, stroke: grp.stroke, "stroke-width": 0.9,
+          class: `ora-tok-chip tok-grp-${grp.kind}`,
+          "data-tip-kind": grp.kind,
+          "data-tip-idx": i,
+        }));
+      }
+      const cx = grp.x0 + ((grp.n - 1) * 18 + 14) / 2;
+      svg.appendChild(el("text", { x: cx, y: 239, "text-anchor": "middle", fill: grp.fill, "font-size": 8.4, "font-weight": 800 }, grp.lbl));
+      svg.appendChild(el("text", { x: cx, y: 249, "text-anchor": "middle", fill: "#9e92a0", "font-size": 7.6 }, grp.sub));
+    }
+    svg.appendChild(tokSlide);
+
+    // Parallel StreamBranch pill + Sensor-Layer Loop footer caption
+    svg.appendChild(el("rect", { x: 300, y: 248, width: 196, height: 16, rx: 3, fill: "rgba(92, 201, 143, 0.14)", stroke: "#5cc98f", "stroke-width": 1 }));
+    svg.appendChild(el("text", { x: 398, y: 259, "text-anchor": "middle", fill: "#7ce3ab", "font-size": 8.2, "font-weight": 800 }, "StreamBranch (0.2M) \u2192 denoised IMU"));
+    svg.appendChild(el("rect", { x: 184, y: 270, width: 382, height: 16, rx: 2, fill: "#110c13" }));
+    svg.appendChild(el("text", { x: 375, y: 281, "text-anchor": "middle", fill: "#ff796b", "font-size": 8.0, "font-weight": 900 }, "SENSOR-LAYER LOOP: G\u1d63\u208a\u2081 = G\u1d63 \u2295 A\u1d63(\u0394\u1d63) \u00b7 SE(3) LiDAR\u2013cam \u00b7 SO(3) VI + scalars"));
+
+    // Interactive state & playback
+    let curMode = "spatial";
+    let archPlaying = true;
+    let progress = 0; // 0 .. 5 (continuous across 5 phases)
+    let lastTs = 0;
+    const PHASE_SEC = 2.6;
+
+    const marksBox = document.getElementById("arch-rail-marks");
+    const renderMarks = () => {
+      marksBox.innerHTML = MODES[curMode].phases
+        .map((p, i) => `<span class="ora-mark-lbl" data-idx="${i}">${p.mark}</span>`)
+        .join("");
+    };
+    renderMarks();
+
+    let lastPhaseIdx = -1;
+    function applyPhase(idx, force = false) {
+      const m = MODES[curMode];
+      const p = m.phases[idx];
+      if (!force && idx === lastPhaseIdx) return;
+      lastPhaseIdx = idx;
+
+      document.getElementById("arch-pass-badge").textContent = p.badge;
+      document.getElementById("arch-subtitle").textContent = p.sub;
+      document.getElementById("arch-step-lbl").textContent = `${idx + 1} / ${m.phases.length}`;
+
+      marksBox.querySelectorAll(".ora-mark-lbl").forEach((elM, i) => elM.classList.toggle("is-on", i === idx));
+
+      // Update SVG live wires & highlights
+      const wireMap = { "w-ctx": wCtx, "w-skip": wSkip, "w-head": wHead, "w-gate": wGate, "w-stream": wStream, "w-loop": wLoop };
+      for (const [k, node] of Object.entries(wireMap)) {
+        node.classList.toggle("is-live", p.liveWires.includes(k));
+      }
+      bbRect.classList.toggle("is-live", p.backboneLive);
+      caretRect.classList.toggle("is-live", p.replyShow);
+      replyChipsG.style.opacity = p.replyShow ? "1" : "0.28";
+
+      // Subtle Ora-style slide cue when re-rendering into Pass 2
+      tokSlide.style.transform = idx === 3 ? "translateX(-4px)" : "translateX(0px)";
+
+      // Highlight modality-relevant token chips softly
+      svg.querySelectorAll(".ora-tok-chip").forEach((c) => {
+        const k = c.dataset.tipKind;
+        const dim =
+          (curMode === "lidar" && (k === "imu" || k === "pair")) ||
+          (curMode === "imu" && k === "pair");
+        c.classList.toggle("is-dim", dim);
+      });
+
+      // Right Diagnosis & Gate Panel
+      const diagPanel = document.getElementById("arch-diag-panel");
+      diagPanel.classList.toggle("is-live", p.diagLive);
+      diagPanel.classList.toggle("is-quiet", !p.diagLive && idx === 0);
+      document.getElementById("arch-diag-lines").innerHTML = p.diag
+        .map(([k, v, cls, tag]) => `<div class="diag-row"><span>${k}: <b>${v}</b></span><span class="diag-pill ${cls}">${tag}</span></div>`)
+        .join("");
+
+      // Right View Panel
+      const viewPanel = document.getElementById("arch-view-panel");
+      viewPanel.classList.toggle("is-live", p.viewLive && !p.slamLive);
+      viewPanel.classList.toggle("is-ok", p.slamLive);
+      document.getElementById("arch-view-tag").textContent = p.viewTag;
+      const img = document.getElementById("arch-view-img");
+      if (img.getAttribute("src") !== p.viewImg) img.src = p.viewImg;
+      const errPill = document.getElementById("arch-err-pill");
+      errPill.textContent = p.errText;
+      errPill.className = `ora-err-pill ${p.errCls}`;
+
+      // Right SLAM Panel
+      const slamPanel = document.getElementById("arch-slam-panel");
+      slamPanel.classList.toggle("is-ok", p.slamLive);
+      slamPanel.classList.toggle("is-quiet", !p.slamLive && idx < 2);
+      const st = document.getElementById("arch-slam-status");
+      st.textContent = p.slamStatus;
+      st.className = `ora-slam-status ${p.slamCls}`;
+      document.getElementById("arch-slam-metric").textContent = p.slamMetric;
+      document.getElementById("feed-graph").classList.toggle("is-on", p.graphOn);
+      document.getElementById("feed-imu").classList.toggle("is-on", p.imuOn);
+    }
+
+    function updateScrubber() {
+      const pct = (progress / 5) * 100;
+      document.getElementById("arch-rail-fill").style.width = `${pct.toFixed(2)}%`;
+      document.getElementById("arch-playhead").style.left = `calc(${pct.toFixed(2)}% - 1.5px)`;
+      document.getElementById("arch-rail").setAttribute("aria-valuenow", String(Math.round(pct)));
+      const idx = Math.min(4, Math.floor(progress));
+      applyPhase(idx);
+    }
+
+    function raf(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (archPlaying) {
+        progress = (progress + dt / PHASE_SEC) % 5;
+        updateScrubber();
+      }
+      requestAnimationFrame(raf);
+    }
+
+    // Play / pause toggle
+    const playBtn = document.getElementById("arch-play");
+    const setPlaying = (on) => {
+      archPlaying = on;
+      card.classList.toggle("is-paused", !on);
+      playBtn.setAttribute("aria-label", on ? "Pause architecture animation" : "Play architecture animation");
+      playBtn.innerHTML = on
+        ? '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M7 5v14l11-7z"/></svg>';
+    };
+    playBtn.addEventListener("click", () => setPlaying(!archPlaying));
+
+    // Timeline rail click & drag
+    const rail = document.getElementById("arch-rail");
+    let railDrag = false;
+    const seekRail = (clientX) => {
+      const r = rail.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(0.999, (clientX - r.left) / r.width));
+      progress = frac * 5;
+      updateScrubber();
+    };
+    rail.addEventListener("pointerdown", (e) => {
+      railDrag = true;
+      rail.setPointerCapture(e.pointerId);
+      setPlaying(false);
+      seekRail(e.clientX);
+    });
+    rail.addEventListener("pointermove", (e) => { if (railDrag) seekRail(e.clientX); });
+    rail.addEventListener("pointerup", () => { railDrag = false; });
+
+    // Mode switcher pills
+    document.querySelectorAll("#arch-mode-pills .pill").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        curMode = btn.dataset.mode;
+        document.querySelectorAll("#arch-mode-pills .pill").forEach((b) => b.classList.toggle("active", b.dataset.mode === curMode));
+        renderMarks();
+        progress = 0;
+        lastPhaseIdx = -1;
+        applyPhase(0, true);
+        updateScrubber();
+      })
+    );
+
+    // Ora-style token hover inspection tooltips
+    const showTip = (chip, clientX, clientY) => {
+      const m = MODES[curMode];
+      const kind = chip.dataset.tipKind;
+      const idx = Number(chip.dataset.tipIdx || 0);
+      let html = "";
+      if (kind === "prompt" || kind === "instr") {
+        html = `<strong>${kind === "prompt" ? "Sensor-Graph Prompt" : "Task Instruction"}</strong><div class="tip-meta">natural language \u00b7 arbitrary sensor graph</div><div>${m.promptText}</div>`;
+      } else if (kind === "view") {
+        const thumbs = [m.viewThumb, "assets/view_stereo.jpg", "assets/view_lidar.jpg", "assets/view_motion.jpg"];
+        const thumb = thumbs[idx % thumbs.length];
+        html = `<strong>${m.viewTitle}</strong><div class="tip-meta">${m.viewSpec}</div><div>Rendered weight-free under current graph G<sub>r</sub>.</div><img src="${thumb}" alt="View token preview" />`;
+      } else if (kind === "imu") {
+        html = `<strong>${m.imuTitle}</strong><div class="tip-meta">${m.imuSpec}</div><div>1 s window tokenized in 10-sample groups.</div>`;
+      } else if (kind === "pair") {
+        html = `<strong>${m.pairTitle}</strong><div class="tip-meta">${m.pairSpec}</div><div>Provides camera\u2013IMU rotation, clock &amp; bias priors.</div>`;
+      } else if (kind === "slot" || kind === "num") {
+        const names = ["Stereo / LiDAR\u2013cam (SO(3)/SE(3))", "Cam\u2013IMU rotation (SO(3))", "Cross-modal clock offset", "Focal & principal point", "IMU noise & gyro bias"];
+        const nm = names[idx % names.length];
+        html = `<strong>&lt;NUM&gt; Slot ${idx + 1}: ${nm}</strong><div class="tip-meta">fp32 direct-view CrossAttn \u2192 (v\u0302\u1d62, log b\u0302\u1d62)</div><div>Decoded continuously in 1 forward pass with Laplace scale b\u0302\u1d62.</div>`;
+      } else {
+        html = `<strong>Auxiliary Diagnosis Tokens</strong><div class="tip-meta">text cross-entropy aux. loss</div><div>Human-readable diagnosis emitted after parallel &lt;NUM&gt; slots.</div>`;
+      }
+      tip.innerHTML = html;
+      const sr = stage.getBoundingClientRect();
+      const x = Math.max(8, Math.min(sr.width - 255, clientX - sr.left - 110));
+      const y = Math.max(8, clientY - sr.top - 138);
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+      tip.classList.add("is-show");
+      tip.setAttribute("aria-hidden", "false");
+    };
+
+    svg.addEventListener("pointermove", (e) => {
+      const chip = e.target.closest(".ora-tok-chip");
+      svg.querySelectorAll(".ora-tok-chip.is-hover").forEach((c) => { if (c !== chip) c.classList.remove("is-hover"); });
+      if (chip) {
+        chip.classList.add("is-hover");
+        showTip(chip, e.clientX, e.clientY);
+      } else {
+        tip.classList.remove("is-show");
+        tip.setAttribute("aria-hidden", "true");
+      }
+    });
+    svg.addEventListener("pointerleave", () => {
+      svg.querySelectorAll(".ora-tok-chip.is-hover").forEach((c) => c.classList.remove("is-hover"));
+      tip.classList.remove("is-show");
+      tip.setAttribute("aria-hidden", "true");
+    });
+
+    applyPhase(0, true);
+    updateScrubber();
+    requestAnimationFrame(raf);
+  }
+
   // ---------- 4. Concise Results ----------
   function renderResultTab(tab) {
     document.querySelectorAll("#res-pills .pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -309,17 +1231,19 @@
       const rows = tab === "openvins"
         ? [
             { lbl: "Perturbed (online)", val: 22, max: 36, ours: false },
-            { lbl: "Classical (fixed)", val: 1, max: 36, ours: false },
+            { lbl: "Fair Classical cam0+1 (fixed)", val: 2, max: 36, ours: false },
             { lbl: "System \u22121, 5 iters+f (fixed)", val: 20, max: 36, ours: true },
+            { lbl: "Classical Two-Pass (fixed)", val: 34, max: 36, ours: false },
             { lbl: "System \u22121, 5 iters (online)", val: 33, max: 36, ours: true },
-            { lbl: "Classical pipeline (online)", val: 35, max: 36, ours: false },
+            { lbl: "Fair Classical cam0+1 (online)", val: 35, max: 36, ours: false },
           ]
         : [
             { lbl: "Perturbed (online)", val: 1, max: 36, ours: false },
-            { lbl: "Classical pipeline (online)", val: 8, max: 36, ours: false },
+            { lbl: "Fair Classical cam0+1 (online)", val: 15, max: 36, ours: false },
             { lbl: "System \u22121, 1 pass (online)", val: 15, max: 36, ours: true },
             { lbl: "System \u22121, 5 iters (online)", val: 19, max: 36, ours: true },
             { lbl: "System \u22121, 5 iters+f (online)", val: 30, max: 36, ours: true },
+            { lbl: "Classical Two-Pass (online)", val: 32, max: 36, ours: false },
           ];
       panel.innerHTML = `<div class="bars">${rows.map((r) => `
         <div class="bar-row">
@@ -335,7 +1259,7 @@
         <canvas id="zone-canvas"></canvas>
         <div class="traj-legend" style="margin-top:12px">
           <span><i class="dot" style="background:#7a7280"></i>Perturbed (0.3&times;)</span>
-          <span><i class="dot" style="background:#ff9f2e"></i>Classical (1&times;)</span>
+          <span><i class="dot" style="background:#ff9f2e"></i>Fair Classical cam0+1 (1&times;)</span>
           <span><i class="dot" style="background:#ff3b2f"></i>System &minus;1 (2&times;)</span>
           <span><i class="dot" style="background:#10b981"></i>System &minus;1 + focal est. (3&times;, 7/12 at 4.5&times;)</span>
         </div>`;
@@ -345,9 +1269,10 @@
 
     panel.innerHTML = `
       <ul class="limits">
-        <li><strong>Unseen rigs (LaMAria):</strong> Time offset transfers (6/6 up to 300 ms); stereo fails uncertainty gating and is safely withdrawn.</li>
-        <li><strong>Fixed vs. online:</strong> As an online initial guess, System &minus;1 (senpai-0.1) matches classical baselines and widens OpenVINS's zone 2&times;&ndash;3&times;; held fixed, two-pass OpenVINS still leads (34 vs. 20/36).</li>
-        <li><strong>Streaming fail-safe:</strong> Tracks stereo &amp; clock drift reliably (18/21 halved), but emits transient updates on 2/3 held-out GT runs before returning to zero.</li>
+        <li><strong>Unseen rigs (LaMAria):</strong> Time offset transfers (6/6 up to 300 ms); stereo fails uncertainty gating and is safely withdrawn, while GT is not a fixed point.</li>
+        <li><strong>Fixed vs. online &amp; multi-pass GT cost:</strong> As an online initial guess, System &minus;1 matches classical baselines and widens OpenVINS's zone 2&times;&ndash;3&times;; held fixed, two-pass OpenVINS still leads (34 vs. 20/36), and 5-iter principal-point updates carry a per-sequence GT cost on MH_02/V2_02 (1.03 pooled vs. 0.96 1-pass).</li>
+        <li><strong>Translations &amp; incomplete modalities:</strong> Camera/IMU translations are unestimated; LiDAR&ndash;camera SE(3) translation has limited cm-scale gain (4.63 &rarr; 5.60 cm at s=0.3; 15.4 &rarr; 13.7 cm at s=1.0); wrist hand&ndash;eye rotation is unrecovered (0.74&times; spread) and denoised IMU is neutral in VIO (1.00&times;).</li>
+        <li><strong>Streaming fail-safe:</strong> Tracks stereo &amp; clock drift reliably (18/21 halved), beating a matched 15 s causal classical baseline, but emits transient updates on 2/3 held-out GT runs before returning to zero.</li>
       </ul>`;
   }
 
@@ -388,7 +1313,7 @@
 
     const series = [
       { vals: [12, 10, 10, 0, 0, 0, 0], color: "#7a7280", dash: [4, 4], w: 2 },
-      { vals: [12, 12, 12, 12, 7, 5, 0], color: "#ff9f2e", dash: [], w: 2.4 },
+      { vals: [12, 11, 11, 11, 9, 6, 2], color: "#ff9f2e", dash: [], w: 2.4 },
       { vals: [12, 12, 12, 12, 12, 8, 0], color: "#ff3b2f", dash: [], w: 3 },
       { vals: [11, 12, 12, 12, 11, 10, 7], color: "#10b981", dash: [], w: 3 },
     ];
@@ -410,6 +1335,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     initChakraCanvas();
     initBASlider();
+    initOraArchitecture();
 
     document.querySelectorAll("#video-pills .pill").forEach((btn) =>
       btn.addEventListener("click", () => loadDemo(btn.dataset.demo))

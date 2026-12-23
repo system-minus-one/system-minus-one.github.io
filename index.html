@@ -15,6 +15,7 @@
       <nav class="nav-links">
         <a href="#demo">Demos</a>
         <a href="#gap">Why System &minus;1</a>
+        <a href="#arch">Architecture</a>
         <a href="#explorer">Explorer</a>
         <a href="#results">Results</a>
         <a href="#cite">Cite</a>
@@ -28,13 +29,13 @@
       <div class="hero-art" aria-hidden="true"></div>
       <div class="hero-lines" aria-hidden="true"></div>
       <div class="wrap">
-        <div class="stamp"><span>Foundational Sensor Layer &middot; Base Model: senpai-0.1</span></div>
+        <div class="stamp"><span>Foundational Sensor Layer &middot; Base Model: SmO-0.1</span></div>
         <h1 class="hero-title">System Minus One</h1>
         <svg class="brush-line" viewBox="0 0 300 14" aria-hidden="true">
           <path class="brush-path" d="M6 10 Q150 1 294 8" />
         </svg>
         <p class="hero-sub">
-          The first omni foundation model for the robot sensor layer beneath System 2, System 1, System 0, and SLAM—unifying spatial calibration, temporal synchronization, IMU denoising, and proprioception across cameras, LiDARs, IMUs, and joint encoders in one 0.53B base model (<em>senpai-0.1</em>).
+          The first omni foundation model for the robot sensor layer beneath System 2, System 1, System 0, and SLAM—unifying spatial calibration, temporal synchronization, IMU denoising, and proprioception across cameras, LiDARs, IMUs, and joint encoders in one 0.53B base model (<em>SmO-0.1</em>).
         </p>
         <p class="hero-meta">
           <strong>Kaiwen Yuan</strong>
@@ -54,11 +55,11 @@
           </div>
           <div class="stat">
             <div class="stat-num">1 &rarr; <em>30 / 36</em></div>
-            <div class="stat-lbl">OKVIS2-X 5-DoF Recovery (+22 vs. Classical)</div>
+            <div class="stat-lbl">OKVIS2-X Recovery (+focal; 2&times; Fair Classical 15/36)</div>
           </div>
           <div class="stat">
-            <div class="stat-num"><em>0 / 189</em></div>
-            <div class="stat-lbl">SLAM Divergences Eliminated (w/ Online)</div>
+            <div class="stat-num">48 &rarr; <em>0 / 189</em></div>
+            <div class="stat-lbl">SLAM Divergences (w/ Online Calib.)</div>
           </div>
         </div>
       </div>
@@ -76,7 +77,7 @@
         </div>
 
         <div class="pills" id="video-pills">
-          <button class="pill active" data-demo="v2_02_drift"><span>EuRoC V2_02 &middot; 5-DoF Drift</span></button>
+          <button class="pill active" data-demo="v2_02_drift"><span>EuRoC V2_02 &middot; 5-Param Drift</span></button>
           <button class="pill" data-demo="v1_02_mild"><span>EuRoC V1_02 &middot; Subtle Drift</span></button>
           <button class="pill" data-demo="room5_drift"><span>Held-Out TUM-VI room5</span></button>
         </div>
@@ -90,8 +91,8 @@
             <source src="assets/demo_v2_02_drift.mp4" type="video/mp4" />
           </video>
           <div class="video-bar">
-            <span id="video-caption">EuRoC V2_02 continuous 5-DoF drift: all 5 dims strictly improved (PP 4.75 &rarr; 2.72 px), ATE 1.42 m &rarr; 0.181 m online (13&times; fixed).</span>
-            <span class="badge-red" id="video-badge">5/5 DIMS IMPROVED</span>
+            <span id="video-caption">EuRoC V2_02 continuous 5-parameter drift: all 5 groups strictly improved (PP 4.75 &rarr; 2.70 px), ATE 1.42 m &rarr; 0.131 m online (11&times;; 2.27 m &rarr; 0.267 m, 8.5&times; fixed).</span>
+            <span class="badge-red" id="video-badge">5/5 GROUPS IMPROVED &middot; 11&times;</span>
           </div>
         </div>
       </div>
@@ -134,7 +135,7 @@
         <div class="gap-bridge">
           <span class="bridge-tag">SYSTEM &minus;1</span>
           <p>
-            <strong>To bridge this gap, System Minus One</strong> introduces a unified sensor layer instantiated by <em>senpai-0.1</em>—combining arbitrary sensor graphs, coupled 5-DoF recovery, calibrated fail-safe uncertainty gating, and unmodified downstream SLAM in one 0.53B base model pretrained across <strong>6.14M self-supervised windows</strong> with zero human labels.
+            <strong>To bridge this gap, System Minus One</strong> introduces the first omni foundation model for the robot sensor layer (<em>SmO-0.1</em>)—unifying spatial calibration, temporal synchronization, IMU denoising, and arm proprioception across arbitrary SE(3) sensor graphs with fail-safe predicted-uncertainty gating, trained over <strong>6.24M system-self-labeled windows</strong> (~6.3B tokens) with no manual miscalibration labels.
           </p>
         </div>
       </div>
@@ -146,7 +147,7 @@
         <div class="head">
           <div class="head-title">
             <span class="sec-jp">03 // TRAJECTORY &amp; ERROR</span>
-            <h2>Live Trajectory &amp; 5-DoF Error</h2>
+            <h2>Live Trajectory &amp; 5-Parameter Error</h2>
           </div>
           <p>Scrub time to inspect all trajectories on unified metric axes alongside all 5 calibration errors.</p>
         </div>
@@ -158,8 +159,8 @@
               <div class="traj-legend">
                 <span><i class="dot" style="background:#ffffff"></i>GT (<b id="ate-gt">0.035 m</b>)</span>
                 <span><i class="dot" style="background:#ff4d4d"></i>Drifting (<b id="ate-bad">1.42 m</b>)</span>
-                <span><i class="dot" style="background:#10b981"></i>System &minus;1 + Online (<b id="ate-onl">0.181 m</b>)</span>
-                <span><i class="dot" style="background:#ff9f2e"></i>System &minus;1 Fixed (<b id="ate-fix">0.174 m</b>)</span>
+                <span><i class="dot" style="background:#10b981"></i>System &minus;1 + Online (<b id="ate-onl">0.131 m</b>)</span>
+                <span><i class="dot" style="background:#ff9f2e"></i>System &minus;1 Fixed (<b id="ate-fix">0.267 m</b>)</span>
               </div>
             </div>
             <div class="meters" id="dim-meters"></div>
@@ -193,31 +194,109 @@
       </div>
     </section>
 
-    <!-- 5. METHOD (3 MANGA PANELS) -->
-    <section id="loop" class="blk">
+    <!-- 5. INTERACTIVE ORA-STYLE ARCHITECTURE & SENSOR-LAYER LOOP -->
+    <section id="arch" class="blk">
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">05 // OMNI SENSOR LAYER</span>
-            <h2>How System &minus;1 Works</h2>
+            <span class="sec-jp">05 // OMNI ARCHITECTURE</span>
+            <h2>Unified Token-Stream Architecture</h2>
           </div>
-          <p>One omni model across calibration, sync, denoising, and proprioception.</p>
+          <p>One multimodal token stream, one fp32 uncertainty head, and a closed-loop sensor-layer renderer. Hover any token to inspect.</p>
         </div>
-        <div class="steps">
+
+        <div class="pills" id="arch-mode-pills">
+          <button class="pill active" data-mode="spatial"><span>Spatial + Clock Loop</span></button>
+          <button class="pill" data-mode="lidar"><span>LiDAR&ndash;Camera</span></button>
+          <button class="pill" data-mode="imu"><span>IMU Denoising</span></button>
+          <button class="pill" data-mode="arm"><span>Arm Proprioception</span></button>
+        </div>
+
+        <div class="ora-card" id="ora-card">
+          <div class="ora-head">
+            <div class="ora-title-group">
+              <span class="ora-badge" id="arch-pass-badge">PASS 1 &middot; PREFILL</span>
+              <span class="ora-subtitle" id="arch-subtitle">Physics renderer warps cross-sensor views under G<sub>0</sub>; multimodal tokens stream into SmO-0.1 in parallel.</span>
+            </div>
+            <span class="ora-hint">Hover any token chip to inspect</span>
+          </div>
+
+          <div class="ora-stage" id="ora-stage">
+            <!-- Left/Center: Animated Ora-Style Token Stream + Orthogonal Wires SVG -->
+            <div class="ora-svg-col">
+              <svg id="arch-svg" class="ora-svg" viewBox="0 0 600 296" role="img" aria-label="Interactive unified token-stream architecture of SmO-0.1"></svg>
+            </div>
+
+            <!-- Right: Synchronized Live Readout + Re-Rendered View + Unmodified SLAM -->
+            <div class="ora-right">
+              <div class="ora-panel ora-diag" id="arch-diag-panel">
+                <div class="ora-tag">uncertainty gate &amp; diagnosis</div>
+                <div class="ora-diag-lines" id="arch-diag-lines"></div>
+                <div class="ora-gate-rule">accept iff b<sub>c</sub> &lt; &tau;<sub>c</sub> &and; |a<sub>c</sub>| &gt; 3&radic;2 &middot; b<sub>c</sub>/&radic;n</div>
+              </div>
+
+              <div class="ora-subpanels">
+                <div class="ora-panel ora-view-panel" id="arch-view-panel">
+                  <div class="ora-tag" id="arch-view-tag">renderer &middot; G<sub>0</sub></div>
+                  <img id="arch-view-img" src="assets/teaser_stereo_before.jpg" alt="Physics-rendered cross-sensor view" />
+                  <span class="ora-err-pill" id="arch-err-pill">4.8&deg; err</span>
+                </div>
+                <div class="ora-panel ora-slam-panel" id="arch-slam-panel">
+                  <div class="ora-tag">unmodified slam</div>
+                  <div class="ora-slam-status" id="arch-slam-status">PERTURBED</div>
+                  <div class="ora-slam-metric" id="arch-slam-metric">OpenVINS / OKVIS2-X</div>
+                  <div class="ora-slam-feeds" id="arch-slam-feeds">
+                    <span class="feed-chip" id="feed-graph">G<sub>r</sub> graph</span>
+                    <span class="feed-chip" id="feed-imu">clean IMU</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Token Inspection Tooltip (Ora-style hover card) -->
+            <div class="ora-tooltip" id="arch-tooltip" aria-hidden="true"></div>
+          </div>
+
+          <!-- Token Color Legend -->
+          <div class="ora-legend">
+            <span><i class="sw sw-prompt"></i>Graph &amp; Instruction</span>
+            <span><i class="sw sw-view"></i>Rendered Views (DINOv2)</span>
+            <span><i class="sw sw-imu"></i>IMU / Arm FK (4L-Tf)</span>
+            <span><i class="sw sw-pair"></i>KLT&ndash;Gyro Pairs (Set-Tf)</span>
+            <span><i class="sw sw-num"></i>&lt;NUM&gt; + Laplace &sigma;</span>
+            <span><i class="sw sw-diag"></i>Diagnosis Text</span>
+          </div>
+
+          <!-- Ora-Style Play / Pause + Interactive Timeline Scrubber -->
+          <div class="ora-controls">
+            <button class="ora-play" id="arch-play" aria-label="Pause architecture animation">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            </button>
+            <div class="ora-rail" id="arch-rail" role="slider" aria-label="Architecture execution phase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+              <div class="ora-rail-bg"></div>
+              <div class="ora-rail-fill" id="arch-rail-fill"></div>
+              <div class="ora-rail-marks" id="arch-rail-marks"></div>
+              <div class="ora-playhead" id="arch-playhead"></div>
+            </div>
+            <span class="ora-step-lbl" id="arch-step-lbl">1 / 5</span>
+          </div>
+        </div>
+
+        <div class="steps" style="margin-top:18px">
           <div class="step">
-            <div class="step-num">01 &middot; PRETRAIN</div>
-            <h3>6.14M Self-Supervised Windows</h3>
-            <p>128k steps (~7.5B tokens) across 10 multi-modal rigs and Franka arm proprioception. Zero human labels.</p>
+            <div class="step-num">01 &middot; SYSTEM SELF-LABELING</div>
+            <h3>6.24M Self-Labeled Windows</h3>
+            <p>130k steps (~6.3B tokens) across 10 multi-modal rigs and 157 Franka arm episodes—no manual miscalibration labels.</p>
           </div>
           <div class="step">
-            <div class="step-num">02 &middot; BASE MODEL (senpai-0.1)</div>
-            <h3>Unified 0.53B Sensor VLM</h3>
-            <p>DINOv2 ViT-S/14, 4L IMU &amp; 3L hand&ndash;eye encoders into Qwen2.5-0.5B with an fp32 continuous uncertainty head.</p>
+            <div class="step-num">02 &middot; BASE MODEL (SmO-0.1)</div>
+            <h3>536.4M Omni Sensor VLM</h3>
+            <p>DINOv2 ViT-S/14, 4L IMU/FK &amp; 3L Set-Tf encoders into Qwen2.5-0.5B with an fp32 continuous uncertainty head + StreamBranch.</p>
           </div>
           <div class="step">
-            <div class="step-num">03 &middot; THE CALIBRATION LOOP</div>
-            <h3>Exact-SO(3) Gated Updates</h3>
-            <p>Re-renders views under corrected calibration each pass, gates by uncertainty, and feeds unmodified SLAM.</p>
+            <div class="step-num">03 &middot; THE SENSOR-LAYER LOOP</div>
+            <h3>Uncertainty-Gated SE(3) Loop</h3>
+            <p>Composes gated SE(3) updates on LiDAR&ndash;camera (0.99&deg; &rarr; 0.39&deg; gated; 0.34&deg; ungated) and SO(3) + scalar updates on VI, re-rendering views each pass.</p>
           </div>
         </div>
       </div>
@@ -231,7 +310,7 @@
             <span class="sec-jp">06 // BENCHMARKS</span>
             <h2>Key Results</h2>
           </div>
-          <p>Base model senpai-0.1 &middot; exact SO(3) + recomputed KLT.</p>
+          <p>Unified Stage-4/4b calibration weights (SmO-0.1) &middot; exact SE(3)/SO(3) + recomputed KLT.</p>
         </div>
         <div class="pills" id="res-pills">
           <button class="pill active" data-tab="openvins"><span>OpenVINS (36 cases)</span></button>
@@ -254,7 +333,7 @@
         </div>
         <div class="bib">
           <button class="copy-btn" id="copy-bib">Copy</button>
-<pre id="bib-text">@article{yuan2026senpai,
+<pre id="bib-text">@article{yuan2026smo,
   title  = {System Minus One and a Base Foundation Model for Robotics},
   author = {Yuan, Kaiwen},
   year   = {2026},
@@ -266,7 +345,7 @@
   </main>
 
   <footer>
-    <div class="wrap">System Minus One &middot; Base model: senpai-0.1 &middot; Kaiwen Yuan</div>
+    <div class="wrap">System Minus One &middot; Base model: SmO-0.1 &middot; Kaiwen Yuan</div>
   </footer>
 
   <script src="app.js"></script>
