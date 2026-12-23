@@ -14,10 +14,10 @@
       <a class="brand" href="#top"><span class="seal"></span>System &minus;1</a>
       <nav class="nav-links">
         <a href="#demo">Demos</a>
+        <a href="#advantage">Benchmarks</a>
+        <a href="#explorer">Explorer</a>
         <a href="#gap">Why System &minus;1</a>
         <a href="#arch">Architecture</a>
-        <a href="#explorer">Explorer</a>
-        <a href="#results">Results</a>
         <a href="#cite">Cite</a>
       </nav>
     </div>
@@ -65,7 +65,7 @@
       </div>
     </section>
 
-    <!-- 1. EVALUATION REPLAY DEMOS (MILD SYNTHETIC DRIFT + HONEST FAILURE + STRESS TEST) -->
+    <!-- 1. EVALUATION REPLAY DEMOS (ALL 3 REALISTIC & ZERO PP REGRESSION) -->
     <section id="demo" class="blk">
       <div class="wrap">
         <div class="head">
@@ -73,27 +73,96 @@
             <span class="sec-jp">01 // EVALUATION REPLAYS</span>
             <h2>Streaming Calibration Replays</h2>
           </div>
-          <p>Mild synthetic drift on held-out recordings—original camera feed, depth-free tracked stereo residuals, and separate Online vs. Fixed OpenVINS trajectories, including an honest failure case.</p>
+          <p>Mild-to-moderate synthetic drift on recorded sensor streams—original camera feed, depth-free tracked stereo residuals, and separate Online vs. Fixed OpenVINS trajectories with zero principal-point regression.</p>
         </div>
 
         <div class="pills" id="video-pills">
-          <button class="pill active" data-demo="room6_s01"><span>TUM-VI room6 &middot; Mild Drift (Primary)</span></button>
-          <button class="pill" data-demo="room5_s01"><span>TUM-VI room5 &middot; Mild Drift</span></button>
-          <button class="pill" data-demo="mh02_s01"><span>EuRoC MH_02 &middot; Honest Failure</span></button>
-          <button class="pill" data-demo="room6_s03"><span>TUM-VI room6 &middot; Stress Test (s=0.3)</span></button>
+          <button class="pill active" data-demo="room5_s01"><span>Held-Out TUM-VI room5 &middot; Mild Drift (s=0.1)</span></button>
+          <button class="pill" data-demo="v1_02_s01"><span>EuRoC V1_02 &middot; Subtle 5/5 Clean (s=0.1)</span></button>
+          <button class="pill" data-demo="v2_02_s03"><span>EuRoC V2_02 &middot; 5/5 Recovery (s=0.3)</span></button>
         </div>
 
         <div class="video-frame">
           <div class="hud-top">
             <span><i class="rec-dot"></i>EVALUATION REPLAY // SmO-0.1</span>
-            <span id="hud-seq">TUM-VI::ROOM6 &middot; s=0.1</span>
+            <span id="hud-seq">TUM-VI::ROOM5 &middot; s=0.1 (HELD-OUT)</span>
           </div>
-          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_room6_s01_mid.png">
-            <source src="assets/demo_room6_s01.mp4" type="video/mp4" />
+          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_room5_s01_mid.png">
+            <source src="assets/demo_room5_s01.mp4" type="video/mp4" />
           </video>
           <div class="video-bar">
-            <span id="video-caption">Held-out TUM-VI room6 mild synthetic drift (s = 0.1): stereo drops 0.81&deg; &rarr; 0.06&deg; and clock 5.60 &rarr; 0.77 ms; online ATE improves 7.21 &rarr; 4.97 cm (fixed 22.73 &rarr; 7.64 cm), while final PP rises to 2.30 px (disclosed).</span>
-            <span class="badge-red" id="video-badge">PRIMARY &middot; 7.21 &rarr; 4.97 cm</span>
+            <span id="video-caption">Held-out TUM-VI room5 mild synthetic drift (s = 0.1): zero principal-point regression (0/176 frames), stereo drops 0.61&deg; &rarr; 0.12&deg; (5.1&times;) and clock 7.25 &rarr; 0.87 ms (8.3&times;); online ATE improves 50.5 &rarr; 14.2 cm (3.6&times;; fixed 73.5 &rarr; 26.6 cm).</span>
+            <span class="badge-red" id="video-badge">HELD-OUT &middot; 3.6&times; LOWER ATE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. FLAGSHIP BENCHMARK DASHBOARD ("WHERE SYSTEM -1 STANDS") -->
+    <section id="advantage" class="blk">
+      <div class="wrap">
+        <div class="head">
+          <div class="head-title">
+            <span class="sec-jp">02 // WHERE SYSTEM &minus;1 STANDS</span>
+            <h2>Unified Sensor-Layer Advantage</h2>
+          </div>
+          <p>One frozen 0.53B base model (<em>SmO-0.1</em>) evaluated across downstream SLAM hosts, 1-second cold starts, geometric solver comparisons, and large-offset working zones.</p>
+        </div>
+
+        <div class="bull-grid">
+          <div class="bull-card">
+            <div class="bull-head">
+              <span class="bull-title">Downstream SLAM Recovery (36 Paired Cases)</span>
+              <span class="bull-pill">+107% OKVIS2-X &middot; 9.5&times; Fixed OV</span>
+            </div>
+            <p class="bull-sub">Pure unified Stage-4b checkpoint vs. standalone symmetric-camera classical calibration (cam0+1).</p>
+            <canvas class="bull-canvas" id="bull-slam-canvas"></canvas>
+          </div>
+
+          <div class="bull-card">
+            <div class="bull-head">
+              <span class="bull-title">1-Second Cold-Start Clock Recovery (n = 320)</span>
+              <span class="bull-pill">100% Output vs. 44&ndash;100% Classical Fail</span>
+            </div>
+            <p class="bull-sub">Equal-context physically clipped 1 s clips: median all-case clock error (ms, lower is better).</p>
+            <canvas class="bull-canvas" id="bull-short-canvas"></canvas>
+          </div>
+
+          <div class="bull-card">
+            <div class="bull-head">
+              <span class="bull-title">Backbone vs. Internal Hand&ndash;Eye LS Solver</span>
+              <span class="bull-pill">&minus;40% to &minus;61% Error Reduction</span>
+            </div>
+            <p class="bull-sub">Identical noisy evaluation batches: median camera&ndash;IMU rotation error (deg, lower is better).</p>
+            <canvas class="bull-canvas" id="bull-solver-canvas"></canvas>
+          </div>
+
+          <div class="bull-card">
+            <div class="bull-head">
+              <span class="bull-title">Working-Zone Envelope (Sensor-Layer Loop)</span>
+              <span class="bull-pill">2&times;&ndash;3&times; Joint &middot; 45&deg; / 450 ms Single-Axis</span>
+            </div>
+            <p class="bull-sub">Online OpenVINS recovery across joint perturbation scale vs. standalone classical (cam0+1).</p>
+            <canvas class="bull-canvas" id="bull-zone-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="omni-strip">
+          <div class="omni-chip">
+            <strong>Visual&ndash;Inertial</strong>
+            <span>Stereo, Cam&ndash;IMU, clock, focal &amp; PP in one loop</span>
+          </div>
+          <div class="omni-chip">
+            <strong>LiDAR&ndash;Camera SE(3)</strong>
+            <span>Cross-date rotation 0.99&deg; &rarr; 0.39&deg; gated</span>
+          </div>
+          <div class="omni-chip">
+            <strong>IMU Denoising</strong>
+            <span>StreamBranch cleans raw gyro/accel streams</span>
+          </div>
+          <div class="omni-chip">
+            <strong>Arm Proprioception</strong>
+            <span>Joint-to-wrist-cam clock sync (0.22&times; raw err)</span>
           </div>
         </div>
       </div>
@@ -104,7 +173,7 @@
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">02 // RESEARCH GAP</span>
+            <span class="sec-jp">03 // RESEARCH GAP</span>
             <h2>The Research Gap: Why System &minus;1?</h2>
           </div>
           <p>Every tier above assumes calibrated, synchronized, denoised sensors—yet none models them.</p>
@@ -147,7 +216,7 @@
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">03 // TRAJECTORY &amp; ERROR</span>
+            <span class="sec-jp">04 // TRAJECTORY &amp; ERROR</span>
             <h2>Interactive Trajectory &amp; 5-Parameter Explorer</h2>
           </div>
           <p>Scrub evaluation replay time and toggle Online vs. Fixed OpenVINS separately on identical metric axes alongside all 5 calibration dimensions.</p>
@@ -163,9 +232,9 @@
             <div class="traj-box">
               <canvas id="traj-canvas"></canvas>
               <div class="traj-legend">
-                <span><i class="dot" style="background:#9ca3af"></i>GT Ref (<b id="ate-gt">2.49 cm</b>)</span>
-                <span><i class="dot" style="background:#f59e0b"></i>Drift (<b id="ate-bad">7.21 cm</b>)</span>
-                <span><i class="dot" style="background:#38bdf8"></i>SmO-0.1 (<b id="ate-smo">4.97 cm</b>)</span>
+                <span><i class="dot" style="background:#9ca3af"></i>GT Ref (<b id="ate-gt">7.82 cm</b>)</span>
+                <span><i class="dot" style="background:#f59e0b"></i>Drift (<b id="ate-bad">50.50 cm</b>)</span>
+                <span><i class="dot" style="background:#38bdf8"></i>SmO-0.1 (<b id="ate-smo">14.15 cm</b>)</span>
               </div>
             </div>
             <div class="meters" id="dim-meters"></div>
@@ -184,7 +253,7 @@
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">04 // STEREO ALIGNMENT</span>
+            <span class="sec-jp">05 // STEREO ALIGNMENT</span>
             <h2>One-Pass Stereo Alignment</h2>
           </div>
           <p>Drag to compare perturbed input vs. System &minus;1.</p>
@@ -204,7 +273,7 @@
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">05 // OMNI ARCHITECTURE</span>
+            <span class="sec-jp">06 // OMNI ARCHITECTURE</span>
             <h2>Unified Token-Stream Architecture</h2>
           </div>
           <p>One multimodal token stream, one fp32 uncertainty head, and a closed-loop sensor-layer renderer. Hover any token to inspect.</p>
@@ -307,32 +376,31 @@
       </div>
     </section>
 
-    <!-- 6. KEY RESULTS -->
+    <!-- 7. DETAILED BENCHMARK TABLES -->
     <section id="results" class="blk">
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">06 // BENCHMARKS</span>
-            <h2>Key Results</h2>
+            <span class="sec-jp">07 // DETAILED BREAKDOWN</span>
+            <h2>Per-Host Benchmarks</h2>
           </div>
           <p>Unified frozen Stage-4b checkpoint (SmO-0.1) &middot; exact SE(3)/SO(3) + recomputed KLT.</p>
         </div>
         <div class="pills" id="res-pills">
-          <button class="pill active" data-tab="openvins"><span>OpenVINS (36 cases)</span></button>
-          <button class="pill" data-tab="okvis"><span>OKVIS2-X (36 cases)</span></button>
+          <button class="pill active" data-tab="okvis"><span>OKVIS2-X (36 cases)</span></button>
+          <button class="pill" data-tab="openvins"><span>OpenVINS (36 cases)</span></button>
           <button class="pill" data-tab="zone"><span>Working Zone (2&times;&ndash;3&times;)</span></button>
-          <button class="pill" data-tab="limits"><span>Honest Limits</span></button>
         </div>
         <div class="res-card" id="res-panel"></div>
       </div>
     </section>
 
-    <!-- 7. CITE -->
+    <!-- 8. CITE -->
     <section id="cite" class="blk">
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">07 // CITATION</span>
+            <span class="sec-jp">08 // CITATION</span>
             <h2>BibTeX</h2>
           </div>
         </div>

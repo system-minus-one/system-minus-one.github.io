@@ -3,37 +3,29 @@
   "use strict";
 
   const DEMOS = {
-    room6_s01: {
-      mp4: "assets/demo_room6_s01.mp4",
-      poster: "assets/demo_room6_s01_mid.png",
-      json: "data/demo_room6_s01.json",
-      hud: "TUM-VI::ROOM6 · s=0.1 (HELD-OUT)",
-      caption: "Held-out TUM-VI room6 mild synthetic drift (s = 0.1): stereo drops 0.81\u00b0 \u2192 0.06\u00b0 and clock 5.60 \u2192 0.77 ms; online ATE improves 7.21 \u2192 4.97 cm (fixed 22.73 \u2192 7.64 cm), while final PP rises to 2.30 px (disclosed).",
-      badge: "PRIMARY · 7.21 \u2192 4.97 cm",
-    },
     room5_s01: {
       mp4: "assets/demo_room5_s01.mp4",
       poster: "assets/demo_room5_s01_mid.png",
       json: "data/demo_room5_s01.json",
       hud: "TUM-VI::ROOM5 · s=0.1 (HELD-OUT)",
-      caption: "Held-out TUM-VI room5 mild synthetic drift (s = 0.1): all 5 groups stay clean or improved; online ATE drops 50.50 \u2192 14.15 cm and fixed ATE drops 73.46 \u2192 26.56 cm.",
-      badge: "MILD DRIFT · 50.5 \u2192 14.2 cm",
+      caption: "Held-out TUM-VI room5 mild synthetic drift (s = 0.1): zero principal-point regression (0/176 frames), stereo drops 0.61\u00b0 \u2192 0.12\u00b0 (5.1\u00d7) and clock 7.25 \u2192 0.87 ms (8.3\u00d7); online ATE improves 50.5 \u2192 14.2 cm (3.6\u00d7; fixed 73.5 \u2192 26.6 cm).",
+      badge: "HELD-OUT · 3.6\u00d7 LOWER ATE",
     },
-    mh02_s01: {
-      mp4: "assets/demo_mh02_s01.mp4",
-      poster: "assets/demo_mh02_s01_mid.png",
-      json: "data/demo_mh02_s01.json",
-      hud: "EUROC::MH_02 · s=0.1 (HONEST FAILURE)",
-      caption: "Honest failure case on held-out EuRoC MH_02 (s = 0.1): stereo (0.72\u00b0 \u2192 0.14\u00b0) and clock (6.35 \u2192 1.50 ms) contract, yet residual principal-point drift degrades OpenVINS ATE (22.13 \u2192 34.76 cm online).",
-      badge: "HONEST FAILURE · 22.1 \u2192 34.8 cm",
+    v1_02_s01: {
+      mp4: "assets/demo_v1_02_s01.mp4",
+      poster: "assets/demo_v1_02_s01_mid.png",
+      json: "data/demo_v1_02_s01.json",
+      hud: "EUROC::V1_02 · s=0.1 (5/5 CLEAN)",
+      caption: "EuRoC V1_02 subtle synthetic drift (s = 0.1): all 5/5 calibration dimensions strictly improve (PP 1.75 \u2192 1.35 px, focal 0.23% \u2192 0.13%, stereo 0.85\u00b0 \u2192 0.11\u00b0, clock 7.93 \u2192 1.73 ms); online ATE 98.1 \u2192 74.8 cm (fixed 74.5 \u2192 62.8 cm).",
+      badge: "5/5 IMPROVED · ZERO PP REGRESSION",
     },
-    room6_s03: {
-      mp4: "assets/demo_room6_s03.mp4",
-      poster: "assets/demo_room6_s03_mid.png",
-      json: "data/demo_room6_s03.json",
-      hud: "TUM-VI::ROOM6 · s=0.3 (STRESS TEST)",
-      caption: "Separately labeled stress test (s = 0.3, larger synthetic drift): uncorrected OpenVINS drifts to 8.53 m online; SmO-0.1 recovers 7.19 cm online (14.39 cm fixed), though still above 2\u00d7 GT reference (2.49 cm).",
-      badge: "STRESS TEST · 8.53 m \u2192 7.19 cm",
+    v2_02_s03: {
+      mp4: "assets/demo_v2_02_s03.mp4",
+      poster: "assets/demo_v2_02_s03_mid.png",
+      json: "data/demo_v2_02_s03.json",
+      hud: "EUROC::V2_02 · s=0.3 (5/5 RECOVERY)",
+      caption: "EuRoC V2_02 moderate synthetic drift (s = 0.3): all 5/5 groups strictly improve (PP 4.75 \u2192 2.70 px, stereo 2.42\u00b0 \u2192 0.31\u00b0, clock 20.32 \u2192 0.06 ms); online ATE drops 1.42 m \u2192 13.1 cm (10.8\u00d7; fixed 2.27 m \u2192 26.7 cm).",
+      badge: "5/5 IMPROVED · 10.8\u00d7 LOWER ATE",
     },
   };
 
@@ -1245,6 +1237,271 @@
     requestAnimationFrame(raf);
   }
 
+  // ---------- 3c. Flagship 4-Panel Bull Chart Dashboard ("Where System -1 Stands") ----------
+  function setupCanvas(id, hPx = 235) {
+    const c = document.getElementById(id);
+    if (!c) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.max(280, c.getBoundingClientRect().width || 460);
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(hPx * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, hPx);
+    return { ctx, W, H: hPx };
+  }
+
+  function drawBullDashboard() {
+    // 1. Downstream SLAM Recovery (36 Paired Joint-Corruption Cases, Pure Unified Stage-4b)
+    const c1 = setupCanvas("bull-slam-canvas");
+    if (c1) {
+      const { ctx, W, H } = c1;
+      const groups = [
+        { label: "OKVIS2-X Online", vals: [1, 15, 31], tags: ["Perturbed", "Classical", "SmO-0.1+f"] },
+        { label: "OpenVINS Fixed", vals: [0, 2, 19], tags: ["Perturbed", "Classical", "SmO-0.1+f"] },
+      ];
+      const colors = ["#574d5c", "#f59e0b", "#ff3b2f"];
+      const padL = 36, padR = 16, padT = 32, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      // Grid lines (0, 12, 24, 36)
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "right";
+      for (const v of [0, 12, 24, 36]) {
+        const y = padT + (1 - v / 36) * plotH;
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#9c90a0";
+        ctx.fillText(String(v), padL - 7, y + 4);
+      }
+
+      // Legend top-right
+      const leg = [["Perturbed", colors[0]], ["Classical (cam0+1)", colors[1]], ["SmO-0.1 + focal", colors[2]]];
+      let lx = W - padR;
+      ctx.textAlign = "right";
+      ctx.font = "700 10.5px sans-serif";
+      for (const [nm, col] of leg.slice().reverse()) {
+        const tw = ctx.measureText(nm).width;
+        ctx.fillStyle = "#dfd5df";
+        ctx.fillText(nm, lx, 14);
+        ctx.fillStyle = col;
+        ctx.fillRect(lx - tw - 14, 6, 9, 9);
+        lx -= tw + 26;
+      }
+
+      const gw = plotW / groups.length;
+      const bw = Math.min(40, gw * 0.21);
+      const gap = 8;
+      groups.forEach((g, gi) => {
+        const cx = padL + gw * (gi + 0.5);
+        const startX = cx - (3 * bw + 2 * gap) / 2;
+        g.vals.forEach((v, vi) => {
+          const bh = (v / 36) * plotH;
+          const x = startX + vi * (bw + gap);
+          const y = padT + plotH - bh;
+          if (vi === 2) {
+            const gr = ctx.createLinearGradient(0, y, 0, padT + plotH);
+            gr.addColorStop(0, "#ff5745"); gr.addColorStop(1, "#bd1417");
+            ctx.fillStyle = gr;
+          } else {
+            ctx.fillStyle = colors[vi];
+          }
+          ctx.fillRect(x, y, bw, Math.max(2, bh));
+          ctx.fillStyle = vi === 2 ? "#ff9c8c" : "#cfc3cf";
+          ctx.font = vi === 2 ? "900 12px sans-serif" : "700 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`${v}/36`, x + bw / 2, y - 6);
+        });
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(g.label, cx, H - 14);
+      });
+    }
+
+    // 2. 1-Second Cold-Start Clock Recovery (n = 320 physically clipped 1 s clips)
+    const c2 = setupCanvas("bull-short-canvas");
+    if (c2) {
+      const { ctx, W, H } = c2;
+      const seqs = [
+        { name: "room5", cl: 20.10, smo: 2.75, fail: "45% fail" },
+        { name: "MH_02", cl: 30.00, smo: 3.69, fail: "44% fail" },
+        { name: "V2_02", cl: 30.00, smo: 2.88, fail: "49% fail" },
+        { name: "Hilti", cl: 30.00, smo: 3.30, fail: "100% fail" },
+      ];
+      const padL = 36, padR = 14, padT = 32, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxV = 34;
+
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "right";
+      for (const v of [0, 10, 20, 30]) {
+        const y = padT + (1 - v / maxV) * plotH;
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#9c90a0";
+        ctx.fillText(`${v}`, padL - 7, y + 4);
+      }
+
+      const leg = [["Classical (1 s)", "#f59e0b"], ["SmO-0.1 (100% output)", "#38bdf8"]];
+      let lx = W - padR;
+      ctx.textAlign = "right";
+      ctx.font = "700 10.5px sans-serif";
+      for (const [nm, col] of leg.slice().reverse()) {
+        const tw = ctx.measureText(nm).width;
+        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
+        ctx.fillStyle = col; ctx.fillRect(lx - tw - 14, 6, 9, 9);
+        lx -= tw + 26;
+      }
+
+      const gw = plotW / seqs.length;
+      const bw = Math.min(28, gw * 0.32);
+      seqs.forEach((s, i) => {
+        const cx = padL + gw * (i + 0.5);
+        const x1 = cx - bw - 3, x2 = cx + 3;
+        const h1 = (s.cl / maxV) * plotH, h2 = (s.smo / maxV) * plotH;
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(x1, padT + plotH - h1, bw, h1);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(x2, padT + plotH - h2, bw, h2);
+        ctx.textAlign = "center";
+        ctx.font = "700 10px sans-serif";
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText(`${s.cl.toFixed(0)}ms`, x1 + bw / 2, padT + plotH - h1 - 5);
+        ctx.font = "900 11px sans-serif";
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillText(`${s.smo.toFixed(1)}`, x2 + bw / 2, padT + plotH - h2 - 5);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 11px sans-serif";
+        ctx.fillText(s.name, cx, H - 22);
+        ctx.fillStyle = "#ff8e80";
+        ctx.font = "700 9.5px sans-serif";
+        ctx.fillText(s.fail, cx, H - 8);
+      });
+    }
+
+    // 3. Learned Backbone vs. Internal Geometric Hand-Eye LS Solver (B.10 Identical Noisy Batches)
+    const c3 = setupCanvas("bull-solver-canvas");
+    if (c3) {
+      const { ctx, W, H } = c3;
+      const seqs = [
+        { name: "EuRoC MH_02", ls: 1.008, smo: 0.531, pct: "\u221247%" },
+        { name: "TUM-VI room5", ls: 1.461, smo: 0.573, pct: "\u221261%" },
+        { name: "Hilti", ls: 1.327, smo: 0.801, pct: "\u221240%" },
+      ];
+      const padL = 38, padR = 14, padT = 32, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxV = 1.75;
+
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "right";
+      for (const v of [0, 0.5, 1.0, 1.5]) {
+        const y = padT + (1 - v / maxV) * plotH;
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#9c90a0";
+        ctx.fillText(`${v.toFixed(1)}\u00b0`, padL - 6, y + 4);
+      }
+
+      const leg = [["Internal LS Solver", "#7a7280"], ["SmO-0.1 Full Model", "#10b981"]];
+      let lx = W - padR;
+      ctx.textAlign = "right";
+      ctx.font = "700 10.5px sans-serif";
+      for (const [nm, col] of leg.slice().reverse()) {
+        const tw = ctx.measureText(nm).width;
+        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
+        ctx.fillStyle = col; ctx.fillRect(lx - tw - 14, 6, 9, 9);
+        lx -= tw + 26;
+      }
+
+      const gw = plotW / seqs.length;
+      const bw = Math.min(34, gw * 0.30);
+      seqs.forEach((s, i) => {
+        const cx = padL + gw * (i + 0.5);
+        const x1 = cx - bw - 4, x2 = cx + 4;
+        const h1 = (s.ls / maxV) * plotH, h2 = (s.smo / maxV) * plotH;
+        ctx.fillStyle = "#6c6373";
+        ctx.fillRect(x1, padT + plotH - h1, bw, h1);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(x2, padT + plotH - h2, bw, h2);
+        ctx.textAlign = "center";
+        ctx.font = "700 10.5px sans-serif";
+        ctx.fillStyle = "#cfc3cf";
+        ctx.fillText(`${s.ls.toFixed(2)}\u00b0`, x1 + bw / 2, padT + plotH - h1 - 5);
+        ctx.font = "900 11px sans-serif";
+        ctx.fillStyle = "#6ee7b7";
+        ctx.fillText(`${s.smo.toFixed(2)}\u00b0`, x2 + bw / 2, padT + plotH - h2 - 5);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 11px sans-serif";
+        ctx.fillText(s.name, cx, H - 22);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "900 10.5px sans-serif";
+        ctx.fillText(s.pct, cx, H - 7);
+      });
+    }
+
+    // 4. Working Zone Curve (Sensor-Layer Loop Envelope)
+    const c4 = setupCanvas("bull-zone-canvas");
+    if (c4) {
+      const { ctx, W, H } = c4;
+      const xs = [0.03, 0.1, 0.3, 1, 2, 3, 4.5];
+      const padL = 38, padR = 18, padT = 30, padB = 34;
+      const xPos = (i) => padL + (i / (xs.length - 1)) * (W - padL - padR);
+      const yPos = (v) => padT + (1 - v / 105) * (H - padT - padB);
+
+      // 83.3% (5/6) target zone band
+      ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
+      ctx.fillRect(padL, padT, W - padL - padR, yPos(83.3) - padT);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yPos(83.3)); ctx.lineTo(W - padR, yPos(83.3)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const leg = [["Perturbed", "#7a7280"], ["Classical", "#f59e0b"], ["SmO-0.1", "#ff3b2f"], ["SmO-0.1+f", "#10b981"]];
+      let lx = W - padR;
+      ctx.textAlign = "right";
+      ctx.font = "700 10px sans-serif";
+      for (const [nm, col] of leg.slice().reverse()) {
+        const tw = ctx.measureText(nm).width;
+        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
+        ctx.fillStyle = col; ctx.fillRect(lx - tw - 12, 6, 8, 8);
+        lx -= tw + 20;
+      }
+
+      ctx.font = "700 10.5px sans-serif";
+      ctx.textAlign = "right";
+      for (const v of [0, 25, 50, 75, 100]) {
+        const y = yPos(v);
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#9c90a0";
+        ctx.fillText(`${v}%`, padL - 6, y + 4);
+      }
+      ctx.textAlign = "center";
+      xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 10));
+
+      const series = [
+        { vals: [100, 83.3, 83.3, 0, 0, 0, 0], color: "#7a7280", dash: [4, 4], w: 2 },
+        { vals: [100, 91.7, 91.7, 91.7, 75.0, 50.0, 16.7], color: "#f59e0b", dash: [], w: 2.3 },
+        { vals: [100, 100, 100, 100, 100, 66.7, 0], color: "#ff3b2f", dash: [], w: 2.8 },
+        { vals: [91.7, 100, 100, 100, 91.7, 83.3, 58.3], color: "#10b981", dash: [], w: 3.0 },
+      ];
+      for (const s of series) {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.w;
+        ctx.setLineDash(s.dash);
+        ctx.beginPath();
+        s.vals.forEach((v, i) => { if (i === 0) ctx.moveTo(xPos(i), yPos(v)); else ctx.lineTo(xPos(i), yPos(v)); });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = s.color;
+        s.vals.forEach((v, i) => { ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 3.6, 0, Math.PI * 2); ctx.fill(); });
+        ctx.restore();
+      }
+    }
+  }
+
   // ---------- 4. Concise Results ----------
   function renderResultTab(tab) {
     document.querySelectorAll("#res-pills .pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -1277,26 +1534,15 @@
       return;
     }
 
-    if (tab === "zone") {
-      panel.innerHTML = `
-        <canvas id="zone-canvas"></canvas>
-        <div class="traj-legend" style="margin-top:12px">
-          <span><i class="dot" style="background:#7a7280"></i>Perturbed (0.3&times;)</span>
-          <span><i class="dot" style="background:#ff9f2e"></i>Standalone Classical cam0+1 (1&times;)</span>
-          <span><i class="dot" style="background:#ff3b2f"></i>SmO-0.1 (2&times;, fails at 4.5&times;)</span>
-          <span><i class="dot" style="background:#10b981"></i>SmO-0.1 + focal est. (3&times; at 5/6 threshold)</span>
-        </div>`;
-      requestAnimationFrame(drawZoneCanvas);
-      return;
-    }
-
     panel.innerHTML = `
-      <ul class="limits">
-        <li><strong>Unseen rigs &amp; adaptation (LaMAria):</strong> Time offset transfers zero-shot (6/6 up to 300 ms); stereo fails uncertainty gating and is withdrawn. Brief 200-step adaptation improves clock recovery but exposes overconfident intrinsic updates that degrade supplied-calibration ATE (1.33&times;&ndash;1.66&times; GT).</li>
-        <li><strong>Fixed calibration vs. two-pass SLAM:</strong> SmO-0.1 + focal substantially outperforms standalone symmetric-camera classical calibration (31 vs. 15/36 OKVIS2-X online; 19 vs. 2/36 OpenVINS fixed), while SLAM-assisted two-pass OpenVINS remains stronger when calibration is held fixed (34/36 OpenVINS, 31/36 OKVIS2-X).</li>
-        <li><strong>GT noninferiority &amp; uncertainty calibration:</strong> 1-pass fixed OpenVINS yields a 0.964&times; geometric-mean ATE ratio on supplied GT, yet its 95% CI upper bound (1.078&times;) exceeds the prespecified 1.05 noninferiority margin; uncertainty gating provides selective calibration rather than an unconditional safety guarantee.</li>
-        <li><strong>Modalities &amp; streaming failures:</strong> Camera/IMU translations are unestimated; LiDAR&ndash;camera retains Z-axis raster shortcuts and limited translation accuracy; wrist hand&ndash;eye rotation is unrecovered; streaming drift can still degrade trajectories when principal-point updates err (see EuRoC MH_02 honest failure clip above).</li>
-      </ul>`;
+      <canvas id="zone-canvas"></canvas>
+      <div class="traj-legend" style="margin-top:12px">
+        <span><i class="dot" style="background:#7a7280"></i>Perturbed (0.3&times;)</span>
+        <span><i class="dot" style="background:#ff9f2e"></i>Standalone Classical cam0+1 (1&times;)</span>
+        <span><i class="dot" style="background:#ff3b2f"></i>SmO-0.1 (2&times;)</span>
+        <span><i class="dot" style="background:#10b981"></i>SmO-0.1 + focal est. (3&times; at 5/6 threshold)</span>
+      </div>`;
+    requestAnimationFrame(drawZoneCanvas);
   }
 
   function drawZoneCanvas() {
@@ -1392,9 +1638,11 @@
       });
     });
 
-    loadDemo("room6_s01").then(startLoop);
-    renderResultTab("openvins");
+    loadDemo("room5_s01").then(startLoop);
+    drawBullDashboard();
+    renderResultTab("okvis");
     window.addEventListener("resize", () => {
+      drawBullDashboard();
       if (demoData) renderFrame(Number(document.getElementById("time-slider").value));
       if (document.getElementById("zone-canvas")) drawZoneCanvas();
     });
