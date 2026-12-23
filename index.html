@@ -35,7 +35,7 @@
           <path class="brush-path" d="M6 10 Q150 1 294 8" />
         </svg>
         <p class="hero-sub">
-          The first omni foundation model for the robot sensor layer beneath System 2, System 1, System 0, and SLAM—unifying spatial calibration, temporal synchronization, IMU denoising, and proprioception across cameras, LiDARs, IMUs, and joint encoders in one 0.53B base model (<em>SmO-0.1</em>).
+          Toward a shared multimodal sensor-layer foundation model beneath System 2, System 1, System 0, and SLAM—unifying spatial calibration, temporal synchronization, IMU denoising, and proprioception across cameras, LiDARs, IMUs, and joint encoders in one 0.53B base model (<em>SmO-0.1</em>) that complements classical geometric estimators.
         </p>
         <p class="hero-meta">
           <strong>Kaiwen Yuan</strong>
@@ -50,49 +50,50 @@
 
         <div class="stats">
           <div class="stat">
+            <div class="stat-num">15 &rarr; <em>31 / 36</em></div>
+            <div class="stat-lbl">OKVIS2-X Online (+focal vs. Standalone Classical)</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">2 &rarr; <em>19 / 36</em></div>
+            <div class="stat-lbl">Fixed OpenVINS (+focal vs. Standalone Classical)</div>
+          </div>
+          <div class="stat">
             <div class="stat-num"><em>45&deg;</em> / <em>450 ms</em></div>
-            <div class="stat-lbl">4.5&times; Beyond Training Range</div>
-          </div>
-          <div class="stat">
-            <div class="stat-num">1 &rarr; <em>30 / 36</em></div>
-            <div class="stat-lbl">OKVIS2-X Recovery (+focal; 2&times; Fair Classical 15/36)</div>
-          </div>
-          <div class="stat">
-            <div class="stat-num">48 &rarr; <em>0 / 189</em></div>
-            <div class="stat-lbl">SLAM Divergences (w/ Online Calib.)</div>
+            <div class="stat-lbl">4.5&times; Single-Axis Recovery via Iterative Loop</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 1. STREAMING DEMOS (ALL 3 REALISTIC & 5/5 PP-CLEAN) -->
+    <!-- 1. EVALUATION REPLAY DEMOS (MILD SYNTHETIC DRIFT + HONEST FAILURE + STRESS TEST) -->
     <section id="demo" class="blk">
       <div class="wrap">
         <div class="head">
           <div class="head-title">
-            <span class="sec-jp">01 // LIVE DEMOS</span>
-            <h2>Streaming Demos</h2>
+            <span class="sec-jp">01 // EVALUATION REPLAYS</span>
+            <h2>Streaming Calibration Replays</h2>
           </div>
-          <p>Realistic drift tracked live—all 5 dimensions clean, zero principal-point regression.</p>
+          <p>Mild synthetic drift on held-out recordings—original camera feed, depth-free tracked stereo residuals, and separate Online vs. Fixed OpenVINS trajectories, including an honest failure case.</p>
         </div>
 
         <div class="pills" id="video-pills">
-          <button class="pill active" data-demo="v2_02_drift"><span>EuRoC V2_02 &middot; 5-Param Drift</span></button>
-          <button class="pill" data-demo="v1_02_mild"><span>EuRoC V1_02 &middot; Subtle Drift</span></button>
-          <button class="pill" data-demo="room5_drift"><span>Held-Out TUM-VI room5</span></button>
+          <button class="pill active" data-demo="room6_s01"><span>TUM-VI room6 &middot; Mild Drift (Primary)</span></button>
+          <button class="pill" data-demo="room5_s01"><span>TUM-VI room5 &middot; Mild Drift</span></button>
+          <button class="pill" data-demo="mh02_s01"><span>EuRoC MH_02 &middot; Honest Failure</span></button>
+          <button class="pill" data-demo="room6_s03"><span>TUM-VI room6 &middot; Stress Test (s=0.3)</span></button>
         </div>
 
         <div class="video-frame">
           <div class="hud-top">
-            <span><i class="rec-dot"></i>LIVE STREAMING CALIBRATION // SYSTEM &minus;1</span>
-            <span id="hud-seq">EUROC::V2_02</span>
+            <span><i class="rec-dot"></i>EVALUATION REPLAY // SmO-0.1</span>
+            <span id="hud-seq">TUM-VI::ROOM6 &middot; s=0.1</span>
           </div>
-          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_v2_02_drift_mid.png">
-            <source src="assets/demo_v2_02_drift.mp4" type="video/mp4" />
+          <video id="demo-video" controls autoplay muted loop playsinline poster="assets/demo_room6_s01_mid.png">
+            <source src="assets/demo_room6_s01.mp4" type="video/mp4" />
           </video>
           <div class="video-bar">
-            <span id="video-caption">EuRoC V2_02 continuous 5-parameter drift: all 5 groups strictly improved (PP 4.75 &rarr; 2.70 px), ATE 1.42 m &rarr; 0.131 m online (11&times;; 2.27 m &rarr; 0.267 m, 8.5&times; fixed).</span>
-            <span class="badge-red" id="video-badge">5/5 GROUPS IMPROVED &middot; 11&times;</span>
+            <span id="video-caption">Held-out TUM-VI room6 mild synthetic drift (s = 0.1): stereo drops 0.81&deg; &rarr; 0.06&deg; and clock 5.60 &rarr; 0.77 ms; online ATE improves 7.21 &rarr; 4.97 cm (fixed 22.73 &rarr; 7.64 cm), while final PP rises to 2.30 px (disclosed).</span>
+            <span class="badge-red" id="video-badge">PRIMARY &middot; 7.21 &rarr; 4.97 cm</span>
           </div>
         </div>
       </div>
@@ -128,28 +129,33 @@
           <div class="gap-card">
             <div class="gap-kicker">GAP 03 &middot; PRIOR LEARNED MODELS</div>
             <h3>Fragmented &amp; Uncalibrated</h3>
-            <p>Single-parameter networks are tied to fixed rigs, ignore coupled multi-parameter errors, and lack actionable uncertainty to stay fail-safe.</p>
+            <p>Single-parameter networks are tied to fixed rigs, ignore coupled multi-parameter errors, and lack calibrated uncertainty for selective updates.</p>
           </div>
         </div>
 
         <div class="gap-bridge">
           <span class="bridge-tag">SYSTEM &minus;1</span>
           <p>
-            <strong>To bridge this gap, System Minus One</strong> introduces the first omni foundation model for the robot sensor layer (<em>SmO-0.1</em>)—unifying spatial calibration, temporal synchronization, IMU denoising, and arm proprioception across arbitrary SE(3) sensor graphs with fail-safe predicted-uncertainty gating, trained over <strong>6.24M system-self-labeled windows</strong> (~6.3B tokens) with no manual miscalibration labels.
+            <strong>To bridge this gap, System Minus One</strong> introduces a shared multimodal sensor-layer model (<em>SmO-0.1</em>)—unifying spatial calibration, temporal synchronization, IMU denoising, and arm proprioception across SE(3) sensor graphs with uncertainty-gated selective calibration, trained over <strong>6.24M system-self-labeled windows</strong> (~6.3B tokens) with no manual miscalibration labels.
           </p>
         </div>
       </div>
     </section>
 
-    <!-- 3. INTERACTIVE LIVE SCRUBBER -->
+    <!-- 3. INTERACTIVE TRAJECTORY & 5-PARAMETER SCRUBBER -->
     <section id="explorer" class="blk">
       <div class="wrap">
         <div class="head">
           <div class="head-title">
             <span class="sec-jp">03 // TRAJECTORY &amp; ERROR</span>
-            <h2>Live Trajectory &amp; 5-Parameter Error</h2>
+            <h2>Interactive Trajectory &amp; 5-Parameter Explorer</h2>
           </div>
-          <p>Scrub time to inspect all trajectories on unified metric axes alongside all 5 calibration errors.</p>
+          <p>Scrub evaluation replay time and toggle Online vs. Fixed OpenVINS separately on identical metric axes alongside all 5 calibration dimensions.</p>
+        </div>
+
+        <div class="pills" id="proto-pills" style="margin-bottom:14px">
+          <button class="pill active" data-proto="online"><span>Online OpenVINS</span></button>
+          <button class="pill" data-proto="fixed"><span>Fixed Calibration OpenVINS</span></button>
         </div>
 
         <div class="scrub-card">
@@ -157,10 +163,9 @@
             <div class="traj-box">
               <canvas id="traj-canvas"></canvas>
               <div class="traj-legend">
-                <span><i class="dot" style="background:#ffffff"></i>GT (<b id="ate-gt">0.035 m</b>)</span>
-                <span><i class="dot" style="background:#ff4d4d"></i>Drifting (<b id="ate-bad">1.42 m</b>)</span>
-                <span><i class="dot" style="background:#10b981"></i>System &minus;1 + Online (<b id="ate-onl">0.131 m</b>)</span>
-                <span><i class="dot" style="background:#ff9f2e"></i>System &minus;1 Fixed (<b id="ate-fix">0.267 m</b>)</span>
+                <span><i class="dot" style="background:#9ca3af"></i>GT Ref (<b id="ate-gt">2.49 cm</b>)</span>
+                <span><i class="dot" style="background:#f59e0b"></i>Drift (<b id="ate-bad">7.21 cm</b>)</span>
+                <span><i class="dot" style="background:#38bdf8"></i>SmO-0.1 (<b id="ate-smo">4.97 cm</b>)</span>
               </div>
             </div>
             <div class="meters" id="dim-meters"></div>
@@ -310,7 +315,7 @@
             <span class="sec-jp">06 // BENCHMARKS</span>
             <h2>Key Results</h2>
           </div>
-          <p>Unified Stage-4/4b calibration weights (SmO-0.1) &middot; exact SE(3)/SO(3) + recomputed KLT.</p>
+          <p>Unified frozen Stage-4b checkpoint (SmO-0.1) &middot; exact SE(3)/SO(3) + recomputed KLT.</p>
         </div>
         <div class="pills" id="res-pills">
           <button class="pill active" data-tab="openvins"><span>OpenVINS (36 cases)</span></button>

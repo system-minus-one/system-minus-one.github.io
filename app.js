@@ -3,29 +3,37 @@
   "use strict";
 
   const DEMOS = {
-    v2_02_drift: {
-      mp4: "assets/demo_v2_02_drift.mp4",
-      poster: "assets/demo_v2_02_drift_mid.png",
-      json: "data/demo_v2_02_drift.json",
-      hud: "EUROC::V2_02 · s=0.3",
-      caption: "EuRoC V2_02 continuous 5-parameter drift: all 5 groups strictly improved (PP 4.75 \u2192 2.70 px), ATE 1.42 m \u2192 0.131 m online (11\u00d7; 2.27 m \u2192 0.267 m, 8.5\u00d7 fixed).",
-      badge: "5/5 GROUPS IMPROVED · 11\u00d7",
+    room6_s01: {
+      mp4: "assets/demo_room6_s01.mp4",
+      poster: "assets/demo_room6_s01_mid.png",
+      json: "data/demo_room6_s01.json",
+      hud: "TUM-VI::ROOM6 · s=0.1 (HELD-OUT)",
+      caption: "Held-out TUM-VI room6 mild synthetic drift (s = 0.1): stereo drops 0.81\u00b0 \u2192 0.06\u00b0 and clock 5.60 \u2192 0.77 ms; online ATE improves 7.21 \u2192 4.97 cm (fixed 22.73 \u2192 7.64 cm), while final PP rises to 2.30 px (disclosed).",
+      badge: "PRIMARY · 7.21 \u2192 4.97 cm",
     },
-    v1_02_mild: {
-      mp4: "assets/demo_v1_02_mild.mp4",
-      poster: "assets/demo_v1_02_mild_mid.png",
-      json: "data/demo_v1_02_mild.json",
-      hud: "EUROC::V1_02 · s=0.1",
-      caption: "EuRoC V1_02 subtle everyday drift (< 1\u00b0, 8 ms, 1.8 px): all 5 groups improved (PP 1.75 \u2192 1.35 px), ATE 0.98 m \u2192 0.748 m online (0.628 m fixed).",
-      badge: "SUBTLE DRIFT · 5/5 CLEAN",
+    room5_s01: {
+      mp4: "assets/demo_room5_s01.mp4",
+      poster: "assets/demo_room5_s01_mid.png",
+      json: "data/demo_room5_s01.json",
+      hud: "TUM-VI::ROOM5 · s=0.1 (HELD-OUT)",
+      caption: "Held-out TUM-VI room5 mild synthetic drift (s = 0.1): all 5 groups stay clean or improved; online ATE drops 50.50 \u2192 14.15 cm and fixed ATE drops 73.46 \u2192 26.56 cm.",
+      badge: "MILD DRIFT · 50.5 \u2192 14.2 cm",
     },
-    room5_drift: {
-      mp4: "assets/demo_room5_drift.mp4",
-      poster: "assets/demo_room5_drift_mid.png",
-      json: "data/demo_room5_drift.json",
-      hud: "TUM-VI::ROOM5 (HELD-OUT)",
-      caption: "Held-out TUM-VI room5 fisheye drift: PP drops 4.4\u00d7 (2.57 \u2192 0.58 px), stereo 1.83\u00b0 \u2192 0.10\u00b0, ATE 3.98 m \u2192 0.163 m online (24\u00d7).",
-      badge: "HELD-OUT · 24\u00d7 ATE",
+    mh02_s01: {
+      mp4: "assets/demo_mh02_s01.mp4",
+      poster: "assets/demo_mh02_s01_mid.png",
+      json: "data/demo_mh02_s01.json",
+      hud: "EUROC::MH_02 · s=0.1 (HONEST FAILURE)",
+      caption: "Honest failure case on held-out EuRoC MH_02 (s = 0.1): stereo (0.72\u00b0 \u2192 0.14\u00b0) and clock (6.35 \u2192 1.50 ms) contract, yet residual principal-point drift degrades OpenVINS ATE (22.13 \u2192 34.76 cm online).",
+      badge: "HONEST FAILURE · 22.1 \u2192 34.8 cm",
+    },
+    room6_s03: {
+      mp4: "assets/demo_room6_s03.mp4",
+      poster: "assets/demo_room6_s03_mid.png",
+      json: "data/demo_room6_s03.json",
+      hud: "TUM-VI::ROOM6 · s=0.3 (STRESS TEST)",
+      caption: "Separately labeled stress test (s = 0.3, larger synthetic drift): uncorrected OpenVINS drifts to 8.53 m online; SmO-0.1 recovers 7.19 cm online (14.39 cm fixed), though still above 2\u00d7 GT reference (2.49 cm).",
+      badge: "STRESS TEST · 8.53 m \u2192 7.19 cm",
     },
   };
 
@@ -113,8 +121,9 @@
     tick();
   }
 
-  // ---------- 2. Video + Live Scrubber Sync ----------
+  // ---------- 2. Video + Live Scrubber Sync (Separate Online / Fixed Protocols) ----------
   let demoData = null;
+  let curProto = "online";
   let playTimer = null;
   let playing = true;
   const cache = {};
@@ -145,17 +154,17 @@
   }
 
   function fmtM(tr) {
-    if (!tr || tr.ate == null || !isFinite(tr.ate) || tr.div || tr.ate > 100) return "\u221e";
-    return tr.ate < 1 ? `${tr.ate.toFixed(3)} m` : `${tr.ate.toFixed(2)} m`;
+    if (!tr || tr.ate == null || !isFinite(tr.ate) || tr.div || tr.ate > 50) return "DIVERGED";
+    return tr.ate < 1 ? `${(tr.ate * 100).toFixed(2)} cm` : `${tr.ate.toFixed(2)} m`;
   }
 
   function updateAteLabels() {
     if (!demoData) return;
     const T = demoData.trajs || {};
-    document.getElementById("ate-gt").textContent = fmtM(T.gt_on);
-    document.getElementById("ate-bad").textContent = fmtM(T.off_on || T.off_fix);
-    document.getElementById("ate-onl").textContent = fmtM(T.fs_on);
-    document.getElementById("ate-fix").textContent = fmtM(T.fs_fix);
+    const isOn = curProto === "online";
+    document.getElementById("ate-gt").textContent = fmtM(isOn ? T.gt_on : T.gt_fix);
+    document.getElementById("ate-bad").textContent = fmtM(isOn ? T.off_on : T.off_fix);
+    document.getElementById("ate-smo").textContent = fmtM(isOn ? T.fs_on : T.fs_fix);
   }
 
   function renderFrame(idx) {
@@ -165,7 +174,7 @@
     const t = demoData.t_win[idx];
     document.getElementById("time-label").textContent = `${t.toFixed(1)} s`;
 
-    const caps = [3.5, 3.5, 30, 1.2, 6];
+    const caps = [1.5, 1.5, 12, 0.5, 3];
     const mBox = document.getElementById("dim-meters");
     mBox.innerHTML = demoData.dims.map((d, i) => {
       const bad = demoData.given[idx][i];
@@ -178,7 +187,7 @@
       const pBad = Math.min(100, (bad / maxV) * 100);
       const pGood = Math.min(100, (good / maxV) * 100);
       const unit = d.unit === "deg" ? "\u00b0" : (d.unit === "%" ? "%" : ` ${d.unit}`);
-      const dec = d.unit === "ms" ? 1 : 2;
+      const dec = d.unit === "ms" ? 2 : 2;
       const cls = good <= bad + 1e-6 ? "good" : "bad";
       return `
         <div class="meter-row">
@@ -193,7 +202,7 @@
         </div>`;
     }).join("");
 
-    // Draw unified trajectory canvas
+    // Draw unified trajectory canvas (identical axes across Online & Fixed)
     const canvas = document.getElementById("traj-canvas");
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
@@ -208,13 +217,14 @@
     ctx.clearRect(0, 0, W, H);
 
     const T = demoData.trajs || {};
-    const gt = T.gt_on;
-    const bad = T.off_on || T.off_fix;
-    const onl = T.fs_on;
-    const fix = T.fs_fix;
+    const gt = demoData.gt;
+    const isOn = curProto === "online";
+    const bad = isOn ? T.off_on : T.off_fix;
+    const smo = isOn ? T.fs_on : T.fs_fix;
 
+    // Fit identical metric room bounds across both protocols (capped at 2.3x GT span if stress test drifts far)
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const tr of [gt, onl, fix]) {
+    for (const tr of [gt, T.fs_on, T.fs_fix]) {
       if (!tr || !tr.x) continue;
       for (let i = 0; i < tr.x.length; i++) {
         if (tr.x[i] < minX) minX = tr.x[i];
@@ -223,10 +233,24 @@
         if (tr.y[i] > maxY) maxY = tr.y[i];
       }
     }
+    const baseSpan = Math.max(maxX - minX, maxY - minY, 1.5);
+    for (const cand of [T.off_on, T.off_fix]) {
+      if (!cand || cand.div || !cand.x) continue;
+      let cMinX = minX, cMaxX = maxX, cMinY = minY, cMaxY = maxY;
+      for (let i = 0; i < cand.x.length; i++) {
+        if (cand.x[i] < cMinX) cMinX = cand.x[i];
+        if (cand.x[i] > cMaxX) cMaxX = cand.x[i];
+        if (cand.y[i] < cMinY) cMinY = cand.y[i];
+        if (cand.y[i] > cMaxY) cMaxY = cand.y[i];
+      }
+      if (Math.max(cMaxX - cMinX, cMaxY - cMinY) <= 2.3 * baseSpan) {
+        minX = cMinX; maxX = cMaxX; minY = cMinY; maxY = cMaxY;
+      }
+    }
     if (!isFinite(minX)) { minX = -2; maxX = 2; minY = -2; maxY = 2; }
     const span = Math.max(maxX - minX, maxY - minY, 1.5);
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    const half = span * 0.72;
+    const half = span * 0.62;
     const pad = 18;
     const scale = Math.min(W - 2 * pad, H - 2 * pad) / (2 * half);
     const px = (x) => W / 2 + (x - cx) * scale;
@@ -264,10 +288,9 @@
       ctx.restore();
     }
 
-    drawCurve(gt, "rgba(255,255,255,0.8)", 2.2, [4, 4]);
-    drawCurve(bad, "#ff4d4d", 1.9);
-    drawCurve(fix, "#ff9f2e", 2.0);
-    drawCurve(onl, "#10b981", 2.8);
+    drawCurve(gt, "rgba(156,163,175,0.85)", 2.0);
+    drawCurve(bad, "#f59e0b", 2.2, [6, 5]);
+    drawCurve(smo, "#38bdf8", 3.0);
   }
 
   function startLoop() {
@@ -451,7 +474,7 @@
             diag: [
               ["rot (stereo)", "0.11\u20130.15\u00b0 residual", "pass", "FIXED PT"],
               ["clk (cam\u2013IMU)", "0.24\u20130.57 ms residual", "pass", "FIXED PT"],
-              ["gate status", "all |a| < thr", "pass", "FAIL-SAFE"],
+              ["gate status", "all |a| < thr", "pass", "GATED"],
             ],
             liveWires: ["w-gate", "w-stream"],
             backboneLive: false,
@@ -544,7 +567,7 @@
             diag: [
               ["LiDAR\u2013cam rot", "0.99\u00b0 \u2192 0.57\u00b0 (gated)", "pass", "ACCEPT"],
               ["GT fixed point", "0.00\u00b0 / 0.00 cm", "pass", "EXACT"],
-              ["unseen rig", "b > \u03c4", "rej", "FAIL-SAFE"],
+              ["unseen rig", "b > \u03c4", "rej", "ABSTAIN"],
             ],
             liveWires: ["w-gate"],
             backboneLive: false,
@@ -585,12 +608,12 @@
           {
             badge: "ALIGNED \u00b7 SAFE",
             mark: "5. SLAM",
-            sub: "Unified Stage-4b weights cut cross-date rotations to 0.39\u00b0 gated (0.34\u00b0 ungated) and keep FAST-LIVO2 fail-safe.",
+            sub: "Unified Stage-4b weights cut cross-date rotations to 0.39\u00b0 gated (0.34\u00b0 ungated) while keeping FAST-LIVO2 stable.",
             viewTag: "aligned \u00b7 G*",
             viewImg: "assets/view_lidar.jpg",
             errText: "0.39\u00b0 \u00b7 GATED",
             errCls: "is-ok",
-            slamStatus: "FAIL-SAFE OK",
+            slamStatus: "ALIGNED",
             slamCls: "is-ok",
             slamMetric: "0 degradations on FAST-LIVO2",
             graphOn: true,
@@ -598,7 +621,7 @@
             diag: [
               ["cross-date rot", "0.99\u00b0 \u2192 0.39\u00b0 (0.34\u00b0)", "pass", "ALIGNED"],
               ["cm-scale trans.", "limited gain (open)", "rej", "HONEST"],
-              ["FAST-LIVO2", "0 degraded runs", "pass", "FAIL-SAFE"],
+              ["FAST-LIVO2", "0 degraded runs", "pass", "GATED"],
             ],
             liveWires: ["w-gate"],
             backboneLive: false,
@@ -1230,20 +1253,20 @@
     if (tab === "openvins" || tab === "okvis") {
       const rows = tab === "openvins"
         ? [
-            { lbl: "Perturbed (online)", val: 22, max: 36, ours: false },
-            { lbl: "Fair Classical cam0+1 (fixed)", val: 2, max: 36, ours: false },
-            { lbl: "System \u22121, 5 iters+f (fixed)", val: 20, max: 36, ours: true },
-            { lbl: "Classical Two-Pass (fixed)", val: 34, max: 36, ours: false },
-            { lbl: "System \u22121, 5 iters (online)", val: 33, max: 36, ours: true },
-            { lbl: "Fair Classical cam0+1 (online)", val: 35, max: 36, ours: false },
+            { lbl: "Standalone Classical cam0+1 (fixed)", val: 2, max: 36, ours: false },
+            { lbl: "SmO-0.1, 5 iters+f (fixed)", val: 19, max: 36, ours: true },
+            { lbl: "Two-Pass OpenVINS (fixed, SLAM-assisted)", val: 34, max: 36, ours: false },
+            { lbl: "SmO-0.1, 1 pass (online)", val: 35, max: 36, ours: true },
+            { lbl: "SmO-0.1, 5 iters+f (online)", val: 33, max: 36, ours: true },
+            { lbl: "Standalone Classical cam0+1 (online)", val: 35, max: 36, ours: false },
           ]
         : [
             { lbl: "Perturbed (online)", val: 1, max: 36, ours: false },
-            { lbl: "Fair Classical cam0+1 (online)", val: 15, max: 36, ours: false },
-            { lbl: "System \u22121, 1 pass (online)", val: 15, max: 36, ours: true },
-            { lbl: "System \u22121, 5 iters (online)", val: 19, max: 36, ours: true },
-            { lbl: "System \u22121, 5 iters+f (online)", val: 30, max: 36, ours: true },
-            { lbl: "Classical Two-Pass (online)", val: 32, max: 36, ours: false },
+            { lbl: "Standalone Classical cam0+1 (online)", val: 15, max: 36, ours: false },
+            { lbl: "SmO-0.1, 1 pass (online)", val: 16, max: 36, ours: true },
+            { lbl: "SmO-0.1, 5 iters (online)", val: 20, max: 36, ours: true },
+            { lbl: "SmO-0.1, 5 iters+f (online)", val: 31, max: 36, ours: true },
+            { lbl: "Two-Pass OpenVINS (online, SLAM-assisted)", val: 32, max: 36, ours: false },
           ];
       panel.innerHTML = `<div class="bars">${rows.map((r) => `
         <div class="bar-row">
@@ -1259,9 +1282,9 @@
         <canvas id="zone-canvas"></canvas>
         <div class="traj-legend" style="margin-top:12px">
           <span><i class="dot" style="background:#7a7280"></i>Perturbed (0.3&times;)</span>
-          <span><i class="dot" style="background:#ff9f2e"></i>Fair Classical cam0+1 (1&times;)</span>
-          <span><i class="dot" style="background:#ff3b2f"></i>System &minus;1 (2&times;)</span>
-          <span><i class="dot" style="background:#10b981"></i>System &minus;1 + focal est. (3&times;, 7/12 at 4.5&times;)</span>
+          <span><i class="dot" style="background:#ff9f2e"></i>Standalone Classical cam0+1 (1&times;)</span>
+          <span><i class="dot" style="background:#ff3b2f"></i>SmO-0.1 (2&times;, fails at 4.5&times;)</span>
+          <span><i class="dot" style="background:#10b981"></i>SmO-0.1 + focal est. (3&times; at 5/6 threshold)</span>
         </div>`;
       requestAnimationFrame(drawZoneCanvas);
       return;
@@ -1269,10 +1292,10 @@
 
     panel.innerHTML = `
       <ul class="limits">
-        <li><strong>Unseen rigs (LaMAria):</strong> Time offset transfers (6/6 up to 300 ms); stereo fails uncertainty gating and is safely withdrawn, while GT is not a fixed point.</li>
-        <li><strong>Fixed vs. online &amp; multi-pass GT cost:</strong> As an online initial guess, System &minus;1 matches classical baselines and widens OpenVINS's zone 2&times;&ndash;3&times;; held fixed, two-pass OpenVINS still leads (34 vs. 20/36), and 5-iter principal-point updates carry a per-sequence GT cost on MH_02/V2_02 (1.03 pooled vs. 0.96 1-pass).</li>
-        <li><strong>Translations &amp; incomplete modalities:</strong> Camera/IMU translations are unestimated; LiDAR&ndash;camera SE(3) translation has limited cm-scale gain (4.63 &rarr; 5.60 cm at s=0.3; 15.4 &rarr; 13.7 cm at s=1.0); wrist hand&ndash;eye rotation is unrecovered (0.74&times; spread) and denoised IMU is neutral in VIO (1.00&times;).</li>
-        <li><strong>Streaming fail-safe:</strong> Tracks stereo &amp; clock drift reliably (18/21 halved), beating a matched 15 s causal classical baseline, but emits transient updates on 2/3 held-out GT runs before returning to zero.</li>
+        <li><strong>Unseen rigs &amp; adaptation (LaMAria):</strong> Time offset transfers zero-shot (6/6 up to 300 ms); stereo fails uncertainty gating and is withdrawn. Brief 200-step adaptation improves clock recovery but exposes overconfident intrinsic updates that degrade supplied-calibration ATE (1.33&times;&ndash;1.66&times; GT).</li>
+        <li><strong>Fixed calibration vs. two-pass SLAM:</strong> SmO-0.1 + focal substantially outperforms standalone symmetric-camera classical calibration (31 vs. 15/36 OKVIS2-X online; 19 vs. 2/36 OpenVINS fixed), while SLAM-assisted two-pass OpenVINS remains stronger when calibration is held fixed (34/36 OpenVINS, 31/36 OKVIS2-X).</li>
+        <li><strong>GT noninferiority &amp; uncertainty calibration:</strong> 1-pass fixed OpenVINS yields a 0.964&times; geometric-mean ATE ratio on supplied GT, yet its 95% CI upper bound (1.078&times;) exceeds the prespecified 1.05 noninferiority margin; uncertainty gating provides selective calibration rather than an unconditional safety guarantee.</li>
+        <li><strong>Modalities &amp; streaming failures:</strong> Camera/IMU translations are unestimated; LiDAR&ndash;camera retains Z-axis raster shortcuts and limited translation accuracy; wrist hand&ndash;eye rotation is unrecovered; streaming drift can still degrade trajectories when principal-point updates err (see EuRoC MH_02 honest failure clip above).</li>
       </ul>`;
   }
 
@@ -1340,6 +1363,14 @@
     document.querySelectorAll("#video-pills .pill").forEach((btn) =>
       btn.addEventListener("click", () => loadDemo(btn.dataset.demo))
     );
+    document.querySelectorAll("#proto-pills .pill").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        curProto = btn.dataset.proto;
+        document.querySelectorAll("#proto-pills .pill").forEach((b) => b.classList.toggle("active", b.dataset.proto === curProto));
+        updateAteLabels();
+        renderFrame(Number(document.getElementById("time-slider").value));
+      })
+    );
     document.getElementById("time-slider").addEventListener("input", (e) => {
       playing = false;
       document.getElementById("play-btn").textContent = "Play";
@@ -1361,7 +1392,7 @@
       });
     });
 
-    loadDemo("v2_02_drift").then(startLoop);
+    loadDemo("room6_s01").then(startLoop);
     renderResultTab("openvins");
     window.addEventListener("resize", () => {
       if (demoData) renderFrame(Number(document.getElementById("time-slider").value));
