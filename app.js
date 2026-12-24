@@ -1673,10 +1673,10 @@
       xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 8));
 
       const series = [
-        { vals: [100, 83.3, 83.3, 0, 0, 0, 0], color: "#7a7280", dash: [4, 4], w: 2 },
-        { vals: [100, 91.7, 91.7, 91.7, 75.0, 50.0, 16.7], color: "#f59e0b", dash: [], w: 2.3 },
-        { vals: [100, 100, 100, 100, 100, 66.7, 0], color: "#ff3b2f", dash: [], w: 2.8 },
-        { vals: [91.7, 100, 100, 100, 91.7, 83.3, 58.3], color: "#10b981", dash: [], w: 3.0 },
+        { vals: [100.0, 83.3, 83.3, 0.0, 0.0, 0.0, 0.0], color: "#7a7280", dash: [4, 4], w: 2 },
+        { vals: [100.0, 91.7, 91.7, 91.7, 75.0, 55.6, 30.6], color: "#f59e0b", dash: [], w: 2.3 },
+        { vals: [100.0, 91.7, 91.7, 100.0, 94.4, 66.7, 0.0], color: "#ff3b2f", dash: [], w: 2.8 },
+        { vals: [100.0, 100.0, 100.0, 97.2, 91.7, 83.3, 27.8], color: "#10b981", dash: [], w: 3.0 },
       ];
       for (const s of series) {
         ctx.save();
@@ -1731,8 +1731,8 @@
       <div class="traj-legend" style="margin-top:12px">
         <span><i class="dot" style="background:#7a7280"></i>Perturbed (0.3&times;)</span>
         <span><i class="dot" style="background:#ff9f2e"></i>Standalone Classical cam0+1 (1&times;)</span>
-        <span><i class="dot" style="background:#ff3b2f"></i>SmO-0.1 (2&times;)</span>
-        <span><i class="dot" style="background:#10b981"></i>SmO-0.1 + focal est. (3&times; at 5/6 threshold)</span>
+        <span><i class="dot" style="background:#ff3b2f"></i>SmO-0.1 (2&times; &middot; 34/36 at s=2)</span>
+        <span><i class="dot" style="background:#10b981"></i>SmO-0.1 + focal est. (3&times; &middot; 30/36 at s=3)</span>
       </div>`;
     requestAnimationFrame(drawZoneCanvas);
   }
@@ -1751,34 +1751,34 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const xs = [0.03, 0.1, 0.3, 1, 2, 3, 4.5];
-    const padL = narrow ? 32 : 44, padR = narrow ? 14 : 24, padT = 20, padB = 32;
+    const padL = narrow ? 38 : 48, padR = narrow ? 14 : 24, padT = 20, padB = 32;
     const xPos = (i) => padL + (i / (xs.length - 1)) * (W - padL - padR);
-    const yPos = (v) => padT + (1 - v / 12.5) * (H - padT - padB);
+    const yPos = (v) => padT + (1 - v / 105) * (H - padT - padB);
 
     ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
-    ctx.fillRect(padL, padT, W - padL - padR, yPos(10) - padT);
+    ctx.fillRect(padL, padT, W - padL - padR, yPos(83.3) - padT);
     ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
     ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(padL, yPos(10)); ctx.lineTo(W - padR, yPos(10)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, yPos(83.3)); ctx.lineTo(W - padR, yPos(83.3)); ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.fillStyle = "#b0a4b0";
     ctx.font = `700 ${narrow ? 9.8 : 11}px sans-serif`;
     ctx.textAlign = "right";
-    for (const v of [0, 3, 6, 9, 12]) {
+    for (const v of [0, 25, 50, 75, 100]) {
       const y = yPos(v);
       ctx.strokeStyle = "rgba(255,255,255,0.06)";
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(String(v), padL - 6, y + 4);
+      ctx.fillText(`${v}%`, padL - 6, y + 4);
     }
     ctx.textAlign = "center";
     xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 10));
 
     const series = [
-      { vals: [12, 10, 10, 0, 0, 0, 0], color: "#7a7280", dash: [4, 4], w: 2 },
-      { vals: [12, 11, 11, 11, 9, 6, 2], color: "#ff9f2e", dash: [], w: 2.4 },
-      { vals: [12, 12, 12, 12, 12, 8, 0], color: "#ff3b2f", dash: [], w: 3 },
-      { vals: [11, 12, 12, 12, 11, 10, 7], color: "#10b981", dash: [], w: 3 },
+      { vals: [100.0, 83.3, 83.3, 0.0, 0.0, 0.0, 0.0], color: "#7a7280", dash: [4, 4], w: 2 },
+      { vals: [100.0, 91.7, 91.7, 91.7, 75.0, 55.6, 30.6], color: "#ff9f2e", dash: [], w: 2.4 },
+      { vals: [100.0, 91.7, 91.7, 100.0, 94.4, 66.7, 0.0], color: "#ff3b2f", dash: [], w: 3 },
+      { vals: [100.0, 100.0, 100.0, 97.2, 91.7, 83.3, 27.8], color: "#10b981", dash: [], w: 3 },
     ];
     for (const s of series) {
       ctx.save();
