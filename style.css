@@ -16,13 +16,13 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
   background: var(--bg);
   color: var(--ink);
   line-height: 1.55;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -56,6 +56,7 @@ header, main, footer { position: relative; z-index: 1; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
 }
 .brand {
   display: inline-flex;
@@ -67,6 +68,8 @@ header, main, footer { position: relative; z-index: 1; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-size: 1rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .brand-jp {
   font-size: 0.68rem;
@@ -92,7 +95,11 @@ header, main, footer { position: relative; z-index: 1; }
   border: 1.5px dashed rgba(255, 110, 80, 0.85);
   animation: spinSlow 8s linear infinite;
 }
-.nav-links { display: flex; gap: 20px; }
+.nav-links {
+  display: flex;
+  gap: 20px;
+  min-width: 0;
+}
 .nav-links a {
   color: var(--muted);
   text-decoration: none;
@@ -100,6 +107,8 @@ header, main, footer { position: relative; z-index: 1; }
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.16s ease;
 }
 .nav-links a:hover { color: var(--red-hot); }
@@ -335,6 +344,7 @@ section.blk {
 .head h2::before {
   content: "";
   display: inline-block;
+  flex-shrink: 0;
   width: 8px;
   height: 26px;
   background: linear-gradient(180deg, var(--ember), var(--red-hot));
@@ -588,7 +598,7 @@ section.blk {
   min-width: 88px;
 }
 .play-btn:hover { background: var(--red-hot); }
-.controls input[type="range"] { flex: 1; accent-color: var(--red-hot); cursor: pointer; }
+.controls input[type="range"] { flex: 1; min-width: 0; accent-color: var(--red-hot); cursor: pointer; }
 .time-readout {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -610,6 +620,7 @@ section.blk {
   width: 100%;
   background: #000;
   user-select: none;
+  touch-action: none;
   cursor: ew-resize;
 }
 .ba-wrap img {
@@ -675,6 +686,7 @@ section.blk {
   box-shadow: 6px 6px 0 rgba(158, 17, 20, 0.72);
   padding: 18px 18px 14px;
   border-radius: 4px;
+  overflow: hidden;
 }
 .ora-head {
   display: flex;
@@ -716,7 +728,8 @@ section.blk {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.71rem;
   color: var(--muted);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
 }
 
 .ora-stage {
@@ -1077,11 +1090,13 @@ section.blk {
 .ora-rail {
   position: relative;
   flex: 1;
+  min-width: 0;
   height: 28px;
   cursor: pointer;
   display: flex;
   align-items: center;
   user-select: none;
+  touch-action: none;
 }
 .ora-rail-bg {
   position: absolute;
@@ -1226,6 +1241,7 @@ section.blk {
 }
 .bull-card {
   position: relative;
+  min-width: 0;
   background: var(--bg-panel);
   border: 2px solid rgba(255, 59, 47, 0.34);
   box-shadow: 6px 6px 0 rgba(158, 17, 20, 0.65);
@@ -1243,9 +1259,9 @@ section.blk {
 }
 .bull-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
   margin-bottom: 12px;
 }
 .bull-title {
@@ -1254,6 +1270,7 @@ section.blk {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #fff;
+  line-height: 1.3;
 }
 .bull-pill {
   font-size: 0.72rem;
@@ -1264,7 +1281,8 @@ section.blk {
   background: rgba(255, 59, 47, 0.18);
   border: 1px solid var(--red-hot);
   color: #ff9c8c;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
 }
 .bull-sub {
   font-size: 0.8rem;
@@ -1373,11 +1391,116 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .seal, .seal::after, .brush-path, .rec-dot, .hero-art, .ora-wire-flow, .ora-tok-chip.is-sweep, .ora-caret.is-live { animation: none; }
 }
+@media (max-width: 920px) {
+  .bull-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .bull-pill {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
 @media (max-width: 780px) {
-  .stats, .steps, .scrub-grid, .gap-grid, .ora-stage, .bull-grid, .omni-strip { grid-template-columns: 1fr; }
-  .ora-mark-lbl { font-size: 0.54rem; }
-  .gap-bridge { flex-direction: column; gap: 8px; }
-  .bar-row { grid-template-columns: 140px 1fr 62px; font-size: 0.81rem; }
-  .nav-links { gap: 12px; }
+  .wrap { padding: 0 14px; }
+  section.blk { padding: 40px 0; }
+  .hero { padding: 48px 0 38px; }
+  .hero-title { font-size: clamp(2.35rem, 11vw, 3.2rem); }
+  .stamp { font-size: 0.66rem; letter-spacing: 0.11em; padding: 5px 13px; }
+  .nav-in { padding: 9px 14px; gap: 10px; }
+  .brand { font-size: 0.88rem; gap: 8px; }
+  .nav-links {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 13px;
+    padding: 0 22px 2px 0;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { font-size: 0.74rem; letter-spacing: 0.04em; }
   .brand-jp { display: none; }
+
+  .actions { gap: 8px; margin-bottom: 28px; }
+  .btn { padding: 9px 15px; font-size: 0.78rem; }
+
+  .stats, .steps, .scrub-grid, .gap-grid, .ora-stage, .bull-grid, .omni-strip {
+    grid-template-columns: 1fr;
+  }
+  .stats { gap: 11px; }
+  .stat { padding: 14px 12px; }
+
+  .pills { gap: 8px; }
+  .pill {
+    padding: 8px 13px;
+    font-size: 0.76rem;
+    transform: skewX(-6deg);
+  }
+  .pill span { transform: skewX(6deg); }
+  #video-pills .pill, #proto-pills .pill { width: 100%; text-align: center; }
+
+  .hud-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 7px 11px;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+  }
+  .video-bar { padding: 11px 12px; font-size: 0.82rem; }
+  .badge-red { font-size: 0.7rem; padding: 3px 10px; }
+
+  .bull-card { padding: 15px 13px 14px; box-shadow: 4px 4px 0 rgba(158, 17, 20, 0.65); }
+  .bull-card-lead { box-shadow: 5px 5px 0 rgba(158, 17, 20, 0.78); }
+  .bull-title { font-size: 0.88rem; line-height: 1.3; }
+  .bull-pill { font-size: 0.66rem; letter-spacing: 0.05em; padding: 3px 8px; }
+  .bull-sub { font-size: 0.77rem; margin: -4px 0 10px; }
+  .bull-foot { font-size: 0.72rem; }
+
+  .scrub-card { padding: 14px 12px; }
+  .traj-box { padding: 8px; }
+  .traj-box canvas { height: 245px; }
+  .traj-legend { font-size: 0.72rem; gap: 6px 10px; }
+  .meters { padding: 12px; gap: 11px; }
+  .meter-top { font-size: 0.77rem; }
+  .controls { gap: 9px; margin-top: 12px; padding-top: 11px; }
+  .play-btn { min-width: 66px; padding: 7px 10px; font-size: 0.74rem; }
+  .time-readout { min-width: 50px; font-size: 0.76rem; }
+
+  .ba-tag { top: 8px; padding: 3px 8px; font-size: 0.66rem; }
+  .ba-tag.left { left: 8px; }
+  .ba-tag.right { right: 8px; }
+  .ba-knob { width: 28px; height: 28px; font-size: 0.74rem; }
+
+  .ora-card { padding: 13px 11px 11px; }
+  .ora-svg-col { overflow: hidden; padding: 4px 2px; }
+  .ora-svg { width: 100%; min-width: 0; }
+  .ora-panel { padding: 28px 11px 10px; }
+  .ora-view-panel { padding: 0; }
+  .ora-subpanels { grid-template-columns: 1fr; }
+  .ora-rail { height: 34px; }
+  .ora-rail-bg, .ora-rail-fill { top: 9px; }
+  .ora-playhead { top: 3px; bottom: 13px; }
+  .ora-mark-lbl { font-size: 0.56rem; white-space: nowrap; transform: translateY(2px); }
+  .ora-controls { gap: 8px; padding: 6px 8px; }
+  .ora-tooltip { max-width: calc(100% - 16px); }
+
+  .gap-bridge { flex-direction: column; gap: 8px; padding: 13px 14px; }
+
+  .res-card { padding: 15px 13px; }
+  .bar-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    font-size: 0.8rem;
+  }
+  .bar-lbl { grid-row: 1; grid-column: 1; }
+  .bar-val { grid-row: 1; grid-column: 2; font-size: 0.8rem; }
+  .bar-bg { grid-row: 2; grid-column: 1 / -1; height: 14px; }
+
+  .bib { padding: 50px 14px 14px; }
+  .bib pre { font-size: 0.74rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .copy-btn { top: 10px; right: 10px; padding: 5px 12px; font-size: 0.72rem; }
 }

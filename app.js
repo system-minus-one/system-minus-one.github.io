@@ -198,8 +198,8 @@
     const canvas = document.getElementById("traj-canvas");
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    const W = Math.max(300, rect.width);
-    const H = Math.max(240, rect.height);
+    const W = Math.max(220, Math.round(rect.width));
+    const H = Math.max(200, Math.round(rect.height));
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
@@ -1048,11 +1048,21 @@
 
     const marksBox = document.getElementById("arch-rail-marks");
     const renderMarks = () => {
+      const compactMarks = window.innerWidth <= 780;
       marksBox.innerHTML = MODES[curMode].phases
-        .map((p, i) => `<span class="ora-mark-lbl" data-idx="${i}">${p.mark}</span>`)
+        .map((p, i) => {
+          const lbl = compactMarks ? p.mark.replace(/^\d+\.\s*/, "") : p.mark;
+          return `<span class="ora-mark-lbl" data-idx="${i}">${lbl}</span>`;
+        })
         .join("");
     };
     renderMarks();
+    window.addEventListener("resize", () => {
+      renderMarks();
+      if (lastPhaseIdx >= 0) {
+        marksBox.querySelectorAll(".ora-mark-lbl").forEach((elM, i) => elM.classList.toggle("is-on", i === lastPhaseIdx));
+      }
+    });
 
     let lastPhaseIdx = -1;
     function applyPhase(idx, force = false) {
@@ -1207,7 +1217,8 @@
       }
       tip.innerHTML = html;
       const sr = stage.getBoundingClientRect();
-      const x = Math.max(8, Math.min(sr.width - 255, clientX - sr.left - 110));
+      const tipW = Math.min(245, Math.max(180, sr.width - 16));
+      const x = Math.max(8, Math.min(sr.width - tipW - 8, clientX - sr.left - tipW / 2));
       const y = Math.max(8, clientY - sr.top - 138);
       tip.style.left = `${x}px`;
       tip.style.top = `${y}px`;
@@ -1215,50 +1226,122 @@
       tip.setAttribute("aria-hidden", "false");
     };
 
+    const hideTip = () => {
+      svg.querySelectorAll(".ora-tok-chip.is-hover").forEach((c) => c.classList.remove("is-hover"));
+      tip.classList.remove("is-show");
+      tip.setAttribute("aria-hidden", "true");
+    };
+
     svg.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
       const chip = e.target.closest(".ora-tok-chip");
       svg.querySelectorAll(".ora-tok-chip.is-hover").forEach((c) => { if (c !== chip) c.classList.remove("is-hover"); });
       if (chip) {
         chip.classList.add("is-hover");
         showTip(chip, e.clientX, e.clientY);
       } else {
-        tip.classList.remove("is-show");
-        tip.setAttribute("aria-hidden", "true");
+        hideTip();
       }
     });
-    svg.addEventListener("pointerleave", () => {
-      svg.querySelectorAll(".ora-tok-chip.is-hover").forEach((c) => c.classList.remove("is-hover"));
-      tip.classList.remove("is-show");
-      tip.setAttribute("aria-hidden", "true");
+    svg.addEventListener("click", (e) => {
+      const chip = e.target.closest(".ora-tok-chip");
+      if (chip) {
+        const wasOn = chip.classList.contains("is-hover") && tip.classList.contains("is-show");
+        hideTip();
+        if (!wasOn) {
+          chip.classList.add("is-hover");
+          const cr = chip.getBoundingClientRect();
+          showTip(chip, cr.left + cr.width / 2, cr.top);
+        }
+      } else {
+        hideTip();
+      }
     });
+    document.addEventListener("click", (e) => {
+      if (!stage.contains(e.target)) hideTip();
+    });
+    svg.addEventListener("pointerleave", hideTip);
 
     applyPhase(0, true);
     updateScrubber();
     requestAnimationFrame(raf);
   }
 
-  // ---------- 3c. Flagship 4-Panel Bull Chart Dashboard ("Where System -1 Stands") ----------
+  // ---------- 3c. Flagship Bull Chart Dashboard ("Where System -1 Stands") ----------
   function setupCanvas(id, hPx = 235) {
     const c = document.getElementById(id);
     if (!c) return null;
     const dpr = window.devicePixelRatio || 1;
-    const W = Math.max(280, c.getBoundingClientRect().width || 460);
-    c.width = Math.round(W * dpr);
+    const W = Math.max(240, c.parentElement ? c.parentElement.clientWidth - 28 : (c.getBoundingClientRect().width || 460));
+    const rectW = c.getBoundingClientRect().width;
+    const useW = rectW > 60 ? rectW : W;
+    c.style.height = `${hPx}px`;
+    c.width = Math.round(useW * dpr);
     c.height = Math.round(hPx * dpr);
     const ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, hPx);
-    return { ctx, W, H: hPx };
+    ctx.clearRect(0, 0, useW, hPx);
+    return { ctx, W: useW, H: hPx };
+  }
+
+  function drawWrappedLegend(ctx, items, W, startY, fontPx = 10.5) {
+    ctx.font = `700 ${fontPx}px sans-serif`;
+    const sw = 10, gapSw = 5, gapItem = 14, rowH = fontPx + 7;
+    const rows = [];
+    let cur = [], curW = 0;
+    const maxW = W - 12;
+    for (const [nm, col] of items) {
+      const iw = (col === "dash" ? 14 : sw) + gapSw + ctx.measureText(nm).width;
+      if (cur.length && curW + gapItem + iw > maxW) {
+        rows.push({ items: cur, w: curW });
+        cur = [[nm, col, iw]];
+        curW = iw;
+      } else {
+        if (cur.length) curW += gapItem;
+        cur.push([nm, col, iw]);
+        curW += iw;
+      }
+    }
+    if (cur.length) rows.push({ items: cur, w: curW });
+
+    ctx.textAlign = "left";
+    rows.forEach((r, ri) => {
+      let x = Math.max(6, (W - r.w) / 2);
+      const y = startY + ri * rowH;
+      for (const [nm, col, iw] of r.items) {
+        if (col === "dash") {
+          ctx.save();
+          ctx.strokeStyle = "#b5aab8";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(x, y + fontPx * 0.45); ctx.lineTo(x + 14, y + fontPx * 0.45); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#cfc3cf";
+          ctx.fillText(nm, x + 14 + gapSw, y + fontPx * 0.85);
+        } else {
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y + 1, sw, sw - 1);
+          ctx.fillStyle = "#eae1ea";
+          ctx.fillText(nm, x + sw + gapSw, y + fontPx * 0.85);
+        }
+        x += iw + gapItem;
+      }
+    });
+    return startY + rows.length * rowH + 6;
   }
 
   function drawBullDashboard() {
-    // 0. LEAD CHART 1 — Frontier VLM (Astra 6.3, high effort, 0-shot, 0 tool calls) vs. SmO-0.1 & Compact v2
-    const c0 = setupCanvas("bull-vlm-canvas", 270);
+    // 0. LEAD CHART 1 — Frontier VLM (Astra 6.3, high effort, 0-shot, 0 recorded tool calls) vs. SmO-0.1 & Compact v2
+    const vlmEl = document.getElementById("bull-vlm-canvas");
+    const availW = vlmEl ? (vlmEl.getBoundingClientRect().width || 320) : 900;
+    const cols = availW < 620 ? 2 : (availW < 880 ? 3 : 6);
+    const rows = Math.ceil(6 / cols);
+    const vlmH = cols === 6 ? 275 : (cols === 3 ? 430 : 595);
+    const c0 = setupCanvas("bull-vlm-canvas", vlmH);
     if (c0) {
       const { ctx, W, H } = c0;
       const colA = "#f59e0b", colLS = "#8b8394", colCmp = "#38bdf8", colSmO = "#ff3b2f";
-
-      // Legend bar at top
+      const compact = W < 520;
       const leg = [
         ["Astra 6.3 (high, 0-shot)", colA],
         ["Internal LS (he_ls)", colLS],
@@ -1266,28 +1349,7 @@
         ["SmO-0.1 (0.53B)", colSmO],
         ["Do-nothing k\u2080", "dash"],
       ];
-      let lx = 12;
-      ctx.font = "700 10.5px sans-serif";
-      ctx.textAlign = "left";
-      for (const [nm, col] of leg) {
-        if (col === "dash") {
-          ctx.save();
-          ctx.strokeStyle = "#b5aab8";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath(); ctx.moveTo(lx, 12); ctx.lineTo(lx + 14, 12); ctx.stroke();
-          ctx.restore();
-          ctx.fillStyle = "#cfc3cf";
-          ctx.fillText(nm, lx + 18, 16);
-          lx += ctx.measureText(nm).width + 32;
-        } else {
-          ctx.fillStyle = col;
-          ctx.fillRect(lx, 7, 10, 10);
-          ctx.fillStyle = "#eae1ea";
-          ctx.fillText(nm, lx + 14, 16);
-          lx += ctx.measureText(nm).width + 28;
-        }
-      }
+      const gridTop = drawWrappedLegend(ctx, leg, W, 4, compact ? 9.8 : 10.5);
 
       const panels = [
         {
@@ -1320,24 +1382,31 @@
         },
       ];
 
-      const padX = 10, gapP = 10, topY = 30, botY = H - 38;
-      const pw = (W - 2 * padX - gapP * (panels.length - 1)) / panels.length;
-      const plotT = topY + 26, plotB = botY, plotH = plotB - plotT;
+      const padX = compact ? 4 : 8, gapX = compact ? 8 : 10, gapY = 10;
+      const pw = (W - 2 * padX - gapX * (cols - 1)) / cols;
+      const ph = (H - gridTop - 6 - gapY * (rows - 1)) / rows;
 
       panels.forEach((p, pi) => {
-        const x0 = padX + pi * (pw + gapP);
+        const col = pi % cols;
+        const row = Math.floor(pi / cols);
+        const x0 = padX + col * (pw + gapX);
+        const y0 = gridTop + row * (ph + gapY);
+        const plotT = y0 + 28;
+        const plotB = y0 + ph - 34;
+        const plotH = Math.max(54, plotB - plotT);
+
         // Subtle panel frame
         ctx.fillStyle = "rgba(255,255,255,0.025)";
-        ctx.fillRect(x0, topY, pw, botY - topY + 32);
-        ctx.strokeStyle = "rgba(255,255,255,0.07)";
+        ctx.fillRect(x0, y0, pw, ph);
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
         ctx.lineWidth = 1;
-        ctx.strokeRect(x0, topY, pw, botY - topY + 32);
+        ctx.strokeRect(x0, y0, pw, ph);
 
         // Badge at top of panel
         ctx.fillStyle = p.badgeCol || "#ff8e80";
-        ctx.font = "900 10.5px sans-serif";
+        ctx.font = `900 ${compact ? 10 : 10.5}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(p.badge, x0 + pw / 2, topY + 15);
+        ctx.fillText(p.badge, x0 + pw / 2, y0 + 15);
 
         // Baseline
         ctx.strokeStyle = "rgba(255,255,255,0.16)";
@@ -1345,11 +1414,11 @@
 
         if (!p.log) {
           const n = p.bars.length;
-          const bw = Math.min(26, (pw - 20 - (n - 1) * 5) / n);
-          const totalW = n * bw + (n - 1) * 5;
+          const bGap = 5;
+          const bw = Math.min(26, (pw - 22 - (n - 1) * bGap) / n);
+          const totalW = n * bw + (n - 1) * bGap;
           const bx0 = x0 + (pw - totalW) / 2;
 
-          // k0 dashed reference line (numeric value cleanly in panel subtitle — zero bar overlap!)
           if (p.k0 != null) {
             const ky = plotB - (p.k0 / p.max) * plotH;
             ctx.save();
@@ -1361,7 +1430,7 @@
           }
 
           p.bars.forEach((b, bi) => {
-            const x = bx0 + bi * (bw + 5);
+            const x = bx0 + bi * (bw + bGap);
             const bh = Math.max(2, (b.v / p.max) * plotH);
             const y = plotB - bh;
             if (b.hi) {
@@ -1373,12 +1442,11 @@
             }
             ctx.fillRect(x, y, bw, bh);
             ctx.fillStyle = b.hi ? "#ff9c8c" : "#dcd2de";
-            ctx.font = b.hi ? "900 10.5px sans-serif" : "700 9.5px sans-serif";
+            ctx.font = b.hi ? "900 10px sans-serif" : "700 9.5px sans-serif";
             ctx.textAlign = "center";
             ctx.fillText(b.t, x + bw / 2, y - 4);
           });
         } else {
-          // Log-scale latency sub-panel (Astra 6.3 vs SmO-0.1 for St, LC, IC)
           const logLo = Math.log10(p.lo), logHi = Math.log10(p.hiLog);
           const yLog = (v) => plotB - ((Math.log10(v) - logLo) / (logHi - logLo)) * plotH;
           for (const g of [1, 10, 100]) {
@@ -1409,17 +1477,17 @@
 
         // Panel title & sub-caption at bottom
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 10.5px sans-serif";
+        ctx.font = `800 ${compact ? 10 : 10.5}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(p.title, x0 + pw / 2, botY + 14);
+        ctx.fillText(p.title, x0 + pw / 2, plotB + 15);
         ctx.fillStyle = "#9c90a0";
-        ctx.font = "700 9.5px sans-serif";
-        ctx.fillText(p.sub, x0 + pw / 2, botY + 26);
+        ctx.font = `700 ${compact ? 9 : 9.5}px sans-serif`;
+        ctx.fillText(p.sub, x0 + pw / 2, plotB + 27);
       });
     }
 
     // 1. Downstream SLAM Recovery (36 Paired Joint-Corruption Cases, Pure Unified Stage-4b)
-    const c1 = setupCanvas("bull-slam-canvas");
+    const c1 = setupCanvas("bull-slam-canvas", 240);
     if (c1) {
       const { ctx, W, H } = c1;
       const groups = [
@@ -1427,11 +1495,12 @@
         { label: "OpenVINS Fixed", vals: [0, 2, 19], tags: ["Perturbed", "Classical", "SmO-0.1+f"] },
       ];
       const colors = ["#574d5c", "#f59e0b", "#ff3b2f"];
-      const padL = 36, padR = 16, padT = 32, padB = 42;
+      const padT = drawWrappedLegend(ctx, [["Perturbed", colors[0]], ["Classical (cam0+1)", colors[1]], ["SmO-0.1 + focal", colors[2]]], W, 4, W < 400 ? 9.8 : 10.5) + 12;
+      const padL = 32, padR = 14, padB = 34;
       const plotW = W - padL - padR, plotH = H - padT - padB;
 
       // Grid lines (0, 12, 24, 36)
-      ctx.font = "700 11px sans-serif";
+      ctx.font = "700 10.5px sans-serif";
       ctx.textAlign = "right";
       for (const v of [0, 12, 24, 36]) {
         const y = padT + (1 - v / 36) * plotH;
@@ -1441,23 +1510,9 @@
         ctx.fillText(String(v), padL - 7, y + 4);
       }
 
-      // Legend top-right
-      const leg = [["Perturbed", colors[0]], ["Classical (cam0+1)", colors[1]], ["SmO-0.1 + focal", colors[2]]];
-      let lx = W - padR;
-      ctx.textAlign = "right";
-      ctx.font = "700 10.5px sans-serif";
-      for (const [nm, col] of leg.slice().reverse()) {
-        const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = "#dfd5df";
-        ctx.fillText(nm, lx, 14);
-        ctx.fillStyle = col;
-        ctx.fillRect(lx - tw - 14, 6, 9, 9);
-        lx -= tw + 26;
-      }
-
       const gw = plotW / groups.length;
-      const bw = Math.min(40, gw * 0.21);
-      const gap = 8;
+      const bw = Math.min(38, gw * 0.22);
+      const gap = W < 400 ? 5 : 8;
       groups.forEach((g, gi) => {
         const cx = padL + gw * (gi + 0.5);
         const startX = cx - (3 * bw + 2 * gap) / 2;
@@ -1474,19 +1529,19 @@
           }
           ctx.fillRect(x, y, bw, Math.max(2, bh));
           ctx.fillStyle = vi === 2 ? "#ff9c8c" : "#cfc3cf";
-          ctx.font = vi === 2 ? "900 12px sans-serif" : "700 11px sans-serif";
+          ctx.font = vi === 2 ? "900 11px sans-serif" : "700 10px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(`${v}/36`, x + bw / 2, y - 6);
+          ctx.fillText(`${v}/36`, x + bw / 2, y - 5);
         });
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 12px sans-serif";
+        ctx.font = `800 ${W < 400 ? 11 : 12}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(g.label, cx, H - 14);
+        ctx.fillText(g.label, cx, H - 12);
       });
     }
 
     // 2. 1-Second Cold-Start Clock Recovery (n = 320 physically clipped 1 s clips)
-    const c2 = setupCanvas("bull-short-canvas");
+    const c2 = setupCanvas("bull-short-canvas", 240);
     if (c2) {
       const { ctx, W, H } = c2;
       const seqs = [
@@ -1495,11 +1550,12 @@
         { name: "V2_02", cl: 30.0000, smo: 2.8767, fail: "49% fail" },
         { name: "Hilti", cl: 30.0000, smo: 3.3025, fail: "100% fail" },
       ];
-      const padL = 36, padR = 14, padT = 32, padB = 42;
+      const padT = drawWrappedLegend(ctx, [["Classical (1 s)", "#f59e0b"], ["SmO-0.1 (100% output)", "#38bdf8"]], W, 4, W < 400 ? 9.8 : 10.5) + 12;
+      const padL = 32, padR = 12, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxV = 34;
 
-      ctx.font = "700 11px sans-serif";
+      ctx.font = "700 10.5px sans-serif";
       ctx.textAlign = "right";
       for (const v of [0, 10, 20, 30]) {
         const y = padT + (1 - v / maxV) * plotH;
@@ -1509,57 +1565,48 @@
         ctx.fillText(`${v}`, padL - 7, y + 4);
       }
 
-      const leg = [["Classical (1 s)", "#f59e0b"], ["SmO-0.1 (100% output)", "#38bdf8"]];
-      let lx = W - padR;
-      ctx.textAlign = "right";
-      ctx.font = "700 10.5px sans-serif";
-      for (const [nm, col] of leg.slice().reverse()) {
-        const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
-        ctx.fillStyle = col; ctx.fillRect(lx - tw - 14, 6, 9, 9);
-        lx -= tw + 26;
-      }
-
       const gw = plotW / seqs.length;
-      const bw = Math.min(28, gw * 0.32);
+      const bw = Math.min(26, gw * 0.34);
       seqs.forEach((s, i) => {
         const cx = padL + gw * (i + 0.5);
-        const x1 = cx - bw - 3, x2 = cx + 3;
+        const x1 = cx - bw - 2, x2 = cx + 2;
         const h1 = (s.cl / maxV) * plotH, h2 = (s.smo / maxV) * plotH;
         ctx.fillStyle = "#f59e0b";
         ctx.fillRect(x1, padT + plotH - h1, bw, h1);
         ctx.fillStyle = "#38bdf8";
         ctx.fillRect(x2, padT + plotH - h2, bw, h2);
         ctx.textAlign = "center";
-        ctx.font = "700 10px sans-serif";
+        ctx.font = "700 9.5px sans-serif";
         ctx.fillStyle = "#fbbf24";
         ctx.fillText(`${s.cl.toFixed(0)}ms`, x1 + bw / 2, padT + plotH - h1 - 5);
-        ctx.font = "900 11px sans-serif";
+        ctx.font = "900 10.5px sans-serif";
         ctx.fillStyle = "#7dd3fc";
         ctx.fillText(`${s.smo.toFixed(1)}`, x2 + bw / 2, padT + plotH - h2 - 5);
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 11px sans-serif";
+        ctx.font = "800 10.5px sans-serif";
         ctx.fillText(s.name, cx, H - 22);
         ctx.fillStyle = "#ff8e80";
-        ctx.font = "700 9.5px sans-serif";
+        ctx.font = "700 9px sans-serif";
         ctx.fillText(s.fail, cx, H - 8);
       });
     }
 
     // 3. Learned Backbone vs. Internal Geometric Hand-Eye LS Solver (B.10 Identical Noisy Batches)
-    const c3 = setupCanvas("bull-solver-canvas");
+    const c3 = setupCanvas("bull-solver-canvas", 240);
     if (c3) {
       const { ctx, W, H } = c3;
+      const narrow = W < 420;
       const seqs = [
-        { name: "EuRoC MH_02", ls: 1.008, smo: 0.531, pct: "\u221247%" },
-        { name: "TUM-VI room5", ls: 1.461, smo: 0.573, pct: "\u221261%" },
+        { name: narrow ? "MH_02" : "EuRoC MH_02", ls: 1.008, smo: 0.531, pct: "\u221247%" },
+        { name: narrow ? "room5" : "TUM-VI room5", ls: 1.461, smo: 0.573, pct: "\u221261%" },
         { name: "Hilti", ls: 1.327, smo: 0.801, pct: "\u221240%" },
       ];
-      const padL = 38, padR = 14, padT = 32, padB = 42;
+      const padT = drawWrappedLegend(ctx, [["Internal LS Solver", "#7a7280"], ["SmO-0.1 Full Model", "#10b981"]], W, 4, narrow ? 9.8 : 10.5) + 12;
+      const padL = 36, padR = 12, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxV = 1.75;
 
-      ctx.font = "700 11px sans-serif";
+      ctx.font = "700 10.5px sans-serif";
       ctx.textAlign = "right";
       for (const v of [0, 0.5, 1.0, 1.5]) {
         const y = padT + (1 - v / maxV) * plotH;
@@ -1569,32 +1616,21 @@
         ctx.fillText(`${v.toFixed(1)}\u00b0`, padL - 6, y + 4);
       }
 
-      const leg = [["Internal LS Solver", "#7a7280"], ["SmO-0.1 Full Model", "#10b981"]];
-      let lx = W - padR;
-      ctx.textAlign = "right";
-      ctx.font = "700 10.5px sans-serif";
-      for (const [nm, col] of leg.slice().reverse()) {
-        const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
-        ctx.fillStyle = col; ctx.fillRect(lx - tw - 14, 6, 9, 9);
-        lx -= tw + 26;
-      }
-
       const gw = plotW / seqs.length;
-      const bw = Math.min(34, gw * 0.30);
+      const bw = Math.min(32, gw * 0.30);
       seqs.forEach((s, i) => {
         const cx = padL + gw * (i + 0.5);
-        const x1 = cx - bw - 4, x2 = cx + 4;
+        const x1 = cx - bw - 3, x2 = cx + 3;
         const h1 = (s.ls / maxV) * plotH, h2 = (s.smo / maxV) * plotH;
         ctx.fillStyle = "#6c6373";
         ctx.fillRect(x1, padT + plotH - h1, bw, h1);
         ctx.fillStyle = "#10b981";
         ctx.fillRect(x2, padT + plotH - h2, bw, h2);
         ctx.textAlign = "center";
-        ctx.font = "700 10.5px sans-serif";
+        ctx.font = "700 10px sans-serif";
         ctx.fillStyle = "#cfc3cf";
         ctx.fillText(`${s.ls.toFixed(2)}\u00b0`, x1 + bw / 2, padT + plotH - h1 - 5);
-        ctx.font = "900 11px sans-serif";
+        ctx.font = "900 10.5px sans-serif";
         ctx.fillStyle = "#6ee7b7";
         ctx.fillText(`${s.smo.toFixed(2)}\u00b0`, x2 + bw / 2, padT + plotH - h2 - 5);
         ctx.fillStyle = "#ffffff";
@@ -1607,11 +1643,12 @@
     }
 
     // 4. Working Zone Curve (Sensor-Layer Loop Envelope)
-    const c4 = setupCanvas("bull-zone-canvas");
+    const c4 = setupCanvas("bull-zone-canvas", 240);
     if (c4) {
       const { ctx, W, H } = c4;
       const xs = [0.03, 0.1, 0.3, 1, 2, 3, 4.5];
-      const padL = 38, padR = 18, padT = 30, padB = 34;
+      const padT = drawWrappedLegend(ctx, [["Perturbed", "#7a7280"], ["Classical", "#f59e0b"], ["SmO-0.1", "#ff3b2f"], ["SmO-0.1+f", "#10b981"]], W, 4, W < 400 ? 9.5 : 10) + 6;
+      const padL = 40, padR = 16, padB = 30;
       const xPos = (i) => padL + (i / (xs.length - 1)) * (W - padL - padR);
       const yPos = (v) => padT + (1 - v / 105) * (H - padT - padB);
 
@@ -1623,28 +1660,17 @@
       ctx.beginPath(); ctx.moveTo(padL, yPos(83.3)); ctx.lineTo(W - padR, yPos(83.3)); ctx.stroke();
       ctx.setLineDash([]);
 
-      const leg = [["Perturbed", "#7a7280"], ["Classical", "#f59e0b"], ["SmO-0.1", "#ff3b2f"], ["SmO-0.1+f", "#10b981"]];
-      let lx = W - padR;
-      ctx.textAlign = "right";
-      ctx.font = "700 10px sans-serif";
-      for (const [nm, col] of leg.slice().reverse()) {
-        const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = "#dfd5df"; ctx.fillText(nm, lx, 14);
-        ctx.fillStyle = col; ctx.fillRect(lx - tw - 12, 6, 8, 8);
-        lx -= tw + 20;
-      }
-
-      ctx.font = "700 10.5px sans-serif";
+      ctx.font = `700 ${W < 380 ? 9.5 : 10.5}px sans-serif`;
       ctx.textAlign = "right";
       for (const v of [0, 25, 50, 75, 100]) {
         const y = yPos(v);
         ctx.strokeStyle = "rgba(255,255,255,0.06)";
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = "#9c90a0";
-        ctx.fillText(`${v}%`, padL - 6, y + 4);
+        ctx.fillText(`${v}%`, padL - 5, y + 4);
       }
       ctx.textAlign = "center";
-      xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 10));
+      xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 8));
 
       const series = [
         { vals: [100, 83.3, 83.3, 0, 0, 0, 0], color: "#7a7280", dash: [4, 4], w: 2 },
@@ -1716,14 +1742,16 @@
     if (!c) return;
     const dpr = window.devicePixelRatio || 1;
     const W = c.getBoundingClientRect().width || 700;
-    const H = 270;
+    const narrow = W < 440;
+    const H = narrow ? 225 : 270;
+    c.style.height = `${H}px`;
     c.width = Math.round(W * dpr);
     c.height = Math.round(H * dpr);
     const ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const xs = [0.03, 0.1, 0.3, 1, 2, 3, 4.5];
-    const padL = 44, padR = 24, padT = 22, padB = 34;
+    const padL = narrow ? 32 : 44, padR = narrow ? 14 : 24, padT = 20, padB = 32;
     const xPos = (i) => padL + (i / (xs.length - 1)) * (W - padL - padR);
     const yPos = (v) => padT + (1 - v / 12.5) * (H - padT - padB);
 
@@ -1735,13 +1763,13 @@
     ctx.setLineDash([]);
 
     ctx.fillStyle = "#b0a4b0";
-    ctx.font = "700 11px sans-serif";
+    ctx.font = `700 ${narrow ? 9.8 : 11}px sans-serif`;
     ctx.textAlign = "right";
     for (const v of [0, 3, 6, 9, 12]) {
       const y = yPos(v);
       ctx.strokeStyle = "rgba(255,255,255,0.06)";
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(String(v), padL - 8, y + 4);
+      ctx.fillText(String(v), padL - 6, y + 4);
     }
     ctx.textAlign = "center";
     xs.forEach((s, i) => ctx.fillText(`${s}\u00d7`, xPos(i), H - 10));
