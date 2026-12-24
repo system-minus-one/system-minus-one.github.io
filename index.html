@@ -110,6 +110,16 @@
         </div>
 
         <div class="bull-grid">
+          <div class="bull-card bull-card-lead">
+            <div class="bull-head">
+              <span class="bull-title">01 &middot; Frontier VLM (Astra 6.3, High Effort) vs. SmO-0.1 &mdash; 42 Paired Tasks</span>
+              <span class="bull-pill">2.3&times;&ndash;5.5&times; Lower 3D Spatial Error &middot; 633&times;&ndash;1,240&times; Cloud/Fwd &middot; 0 Recorded Tools</span>
+            </div>
+            <p class="bull-sub">42 paired calibration tasks on 30 distinct held-out windows (method-specific inputs: rendered PNGs + 16-pair lag table for Astra 6.3 vs. temporal tensors, raw IMU &amp; LS features for specialist models). Positive axis correlations support sign agreement (<code>+++</code>); dashed line = uncalibrated do-nothing (<em>k</em><sub>0</sub>; clock <em>k</em><sub>0</sub> = 70.5 ms is off-scale, shown numerically).</p>
+            <canvas class="bull-canvas bull-canvas-lead" id="bull-vlm-canvas"></canvas>
+            <p class="bull-foot">Zero-shot Astra 6.3 (high) excels at 1D clock lag matching over the precomputed table (1.58 ms median abs. error, <em>r</em> = 0.999), showing strong 1D numerical alignment, yet loses by 2.3&times;&ndash;5.5&times; on every 3D spatial metric (Stereo <em>n</em> = 18, LiDAR 6-DoF <em>n</em> = 12 across 6 draws &times; 2 drives, Cam&ndash;IMU <em>n</em> = 12; matched 14-window stereo 2-shot [6 EuRoC, 6 TUM-VI, 2 Hilti]: 1.71&deg; vs. 1.67&deg; 0-shot at 246.9 s). Measured durations compare Astra cloud-request wall time (162.5&ndash;253.7 s, 17.0k&ndash;20.6k tok/win) against specialist GPU forward pass (SmO-0.1: 205&ndash;275 ms; Compact v2 51.1M: 222&ndash;291 ms; internal LS <code>he_ls</code> on Cam&ndash;IMU only: 0.1 ms CPU), excluding preprocessing, rendering, and KLT.</p>
+          </div>
+
           <div class="bull-card">
             <div class="bull-head">
               <span class="bull-title">Downstream SLAM Recovery (36 Paired Cases)</span>
@@ -181,7 +191,7 @@
 
         <p class="gap-lead">
           Modern robot stacks—reasoners (System 2), visuomotor policies (System 1), whole-body controllers (System 0), and SLAM—silently treat calibration as ground truth.
-          In reality, modest miscalibrations (16&ndash;69&nbsp;ms clock offsets, 0.4&ndash;2.4&deg; stereo rotations, 1&ndash;3% focal errors) cause unmodified SLAM systems to diverge in <strong>105 of 276 cases</strong>, and calibration-free learned SLAM loses <strong>5.9&times;</strong> in accuracy.
+          In reality, modest miscalibrations (16&ndash;69&nbsp;ms clock offsets, 0.4&ndash;2.4&deg; stereo rotations, 1&ndash;3% focal errors) cause unmodified SLAM systems to diverge in <strong>105 of 276 cases</strong>, calibration-free learned SLAM loses <strong>5.9&times;</strong> in accuracy, and under our evaluated zero-shot protocol even <strong>Astra 6.3 (high effort)</strong> trails SmO-0.1 by <strong>2.3&times;&ndash;5.5&times;</strong> on 3D spatial calibration while its cloud-request wall time is <strong>633&times;&ndash;1,240&times;</strong> the specialist GPU forward-pass time (excluding preprocessing, rendering, and KLT).
         </p>
 
         <div class="gap-grid">

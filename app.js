@@ -1252,6 +1252,172 @@
   }
 
   function drawBullDashboard() {
+    // 0. LEAD CHART 1 — Frontier VLM (Astra 6.3, high effort, 0-shot, 0 tool calls) vs. SmO-0.1 & Compact v2
+    const c0 = setupCanvas("bull-vlm-canvas", 270);
+    if (c0) {
+      const { ctx, W, H } = c0;
+      const colA = "#f59e0b", colLS = "#8b8394", colCmp = "#38bdf8", colSmO = "#ff3b2f";
+
+      // Legend bar at top
+      const leg = [
+        ["Astra 6.3 (high, 0-shot)", colA],
+        ["Internal LS (he_ls)", colLS],
+        ["Compact v2 (51M)", colCmp],
+        ["SmO-0.1 (0.53B)", colSmO],
+        ["Do-nothing k\u2080", "dash"],
+      ];
+      let lx = 12;
+      ctx.font = "700 10.5px sans-serif";
+      ctx.textAlign = "left";
+      for (const [nm, col] of leg) {
+        if (col === "dash") {
+          ctx.save();
+          ctx.strokeStyle = "#b5aab8";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(lx, 12); ctx.lineTo(lx + 14, 12); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#cfc3cf";
+          ctx.fillText(nm, lx + 18, 16);
+          lx += ctx.measureText(nm).width + 32;
+        } else {
+          ctx.fillStyle = col;
+          ctx.fillRect(lx, 7, 10, 10);
+          ctx.fillStyle = "#eae1ea";
+          ctx.fillText(nm, lx + 14, 16);
+          lx += ctx.measureText(nm).width + 28;
+        }
+      }
+
+      const panels = [
+        {
+          title: "Stereo Rot. (\u00b0)", sub: "n=18 (k\u2080 1.31\u00b0)", max: 1.78, k0: 1.3148, badge: "5.5\u00d7 lower",
+          bars: [{ v: 1.3582, c: colA, t: "1.36" }, { v: 0.6591, c: colCmp, t: "0.66" }, { v: 0.2463, c: colSmO, t: "0.25", hi: true }],
+        },
+        {
+          title: "LiDAR Rot. (\u00b0)", sub: "n=12 (k\u2080 2.09\u00b0)", max: 2.60, k0: 2.0887, badge: "2.3\u00d7 lower",
+          bars: [{ v: 1.4551, c: colA, t: "1.46" }, { v: 0.9713, c: colCmp, t: "0.97" }, { v: 0.6356, c: colSmO, t: "0.64", hi: true }],
+        },
+        {
+          title: "LiDAR Trans. (cm)", sub: "n=12 (k\u2080 4.97)", max: 14.8, k0: 4.9719, badge: "2.4\u00d7 lower",
+          bars: [{ v: 11.7656, c: colA, t: "11.8" }, { v: 4.9608, c: colCmp, t: "4.96" }, { v: 4.9214, c: colSmO, t: "4.92", hi: true }],
+        },
+        {
+          title: "Cam\u2013IMU (\u00b0)", sub: "n=12 (k\u2080 0.56\u00b0)", max: 5.55, k0: 0.5599, badge: "5.5\u00d7 lower",
+          bars: [{ v: 4.2654, c: colA, t: "4.27" }, { v: 1.3296, c: colLS, t: "1.33" }, { v: 0.7149, c: colCmp, t: "0.71" }, { v: 0.7697, c: colSmO, t: "0.77", hi: true }],
+        },
+        {
+          title: "Clock (ms)", sub: "n=12 (k\u2080 70.5 off)", max: 4.25, k0: null, badge: "1D lag table", badgeCol: "#fbbf24",
+          bars: [{ v: 1.5797, c: colA, t: "1.58" }, { v: 3.0818, c: colLS, t: "3.08" }, { v: 3.0021, c: colCmp, t: "3.00" }, { v: 2.7996, c: colSmO, t: "2.80", hi: true }],
+        },
+        {
+          title: "Duration (s, log)", sub: "cloud vs GPU fwd", log: true, lo: 0.08, hiLog: 1200, badge: "633\u20131,240\u00d7 ratio",
+          pairs: [
+            { lbl: "St", a: 162.545, s: 0.25698 },
+            { lbl: "LC", a: 253.720, s: 0.204685 },
+            { lbl: "IC", a: 211.421, s: 0.275185 },
+          ],
+        },
+      ];
+
+      const padX = 10, gapP = 10, topY = 30, botY = H - 38;
+      const pw = (W - 2 * padX - gapP * (panels.length - 1)) / panels.length;
+      const plotT = topY + 26, plotB = botY, plotH = plotB - plotT;
+
+      panels.forEach((p, pi) => {
+        const x0 = padX + pi * (pw + gapP);
+        // Subtle panel frame
+        ctx.fillStyle = "rgba(255,255,255,0.025)";
+        ctx.fillRect(x0, topY, pw, botY - topY + 32);
+        ctx.strokeStyle = "rgba(255,255,255,0.07)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x0, topY, pw, botY - topY + 32);
+
+        // Badge at top of panel
+        ctx.fillStyle = p.badgeCol || "#ff8e80";
+        ctx.font = "900 10.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.badge, x0 + pw / 2, topY + 15);
+
+        // Baseline
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.beginPath(); ctx.moveTo(x0 + 8, plotB); ctx.lineTo(x0 + pw - 8, plotB); ctx.stroke();
+
+        if (!p.log) {
+          const n = p.bars.length;
+          const bw = Math.min(26, (pw - 20 - (n - 1) * 5) / n);
+          const totalW = n * bw + (n - 1) * 5;
+          const bx0 = x0 + (pw - totalW) / 2;
+
+          // k0 dashed reference line (numeric value cleanly in panel subtitle — zero bar overlap!)
+          if (p.k0 != null) {
+            const ky = plotB - (p.k0 / p.max) * plotH;
+            ctx.save();
+            ctx.strokeStyle = "rgba(215, 206, 218, 0.72)";
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x0 + 6, ky); ctx.lineTo(x0 + pw - 6, ky); ctx.stroke();
+            ctx.restore();
+          }
+
+          p.bars.forEach((b, bi) => {
+            const x = bx0 + bi * (bw + 5);
+            const bh = Math.max(2, (b.v / p.max) * plotH);
+            const y = plotB - bh;
+            if (b.hi) {
+              const gr = ctx.createLinearGradient(0, y, 0, plotB);
+              gr.addColorStop(0, "#ff5745"); gr.addColorStop(1, "#bd1417");
+              ctx.fillStyle = gr;
+            } else {
+              ctx.fillStyle = b.c;
+            }
+            ctx.fillRect(x, y, bw, bh);
+            ctx.fillStyle = b.hi ? "#ff9c8c" : "#dcd2de";
+            ctx.font = b.hi ? "900 10.5px sans-serif" : "700 9.5px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(b.t, x + bw / 2, y - 4);
+          });
+        } else {
+          // Log-scale latency sub-panel (Astra 6.3 vs SmO-0.1 for St, LC, IC)
+          const logLo = Math.log10(p.lo), logHi = Math.log10(p.hiLog);
+          const yLog = (v) => plotB - ((Math.log10(v) - logLo) / (logHi - logLo)) * plotH;
+          for (const g of [1, 10, 100]) {
+            const gy = yLog(g);
+            ctx.strokeStyle = "rgba(255,255,255,0.08)";
+            ctx.beginPath(); ctx.moveTo(x0 + 6, gy); ctx.lineTo(x0 + pw - 6, gy); ctx.stroke();
+          }
+          const gw = (pw - 14) / p.pairs.length;
+          const bw = Math.min(14, gw * 0.36);
+          p.pairs.forEach((pr, k) => {
+            const cx = x0 + 7 + gw * (k + 0.5);
+            const yA = yLog(pr.a), yS = yLog(pr.s);
+            ctx.fillStyle = colA;
+            ctx.fillRect(cx - bw - 1.5, yA, bw, Math.max(2, plotB - yA));
+            const gr = ctx.createLinearGradient(0, yS, 0, plotB);
+            gr.addColorStop(0, "#ff5745"); gr.addColorStop(1, "#bd1417");
+            ctx.fillStyle = gr;
+            ctx.fillRect(cx + 1.5, yS, bw, Math.max(2, plotB - yS));
+            ctx.textAlign = "center";
+            ctx.font = "700 9px sans-serif";
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillText(`${Math.round(pr.a)}s`, cx - bw / 2 - 1.5, yA - 3);
+            ctx.font = "900 9px sans-serif";
+            ctx.fillStyle = "#ff9c8c";
+            ctx.fillText(pr.s.toFixed(2).replace(/^0/, ""), cx + bw / 2 + 1.5, yS - 3);
+          });
+        }
+
+        // Panel title & sub-caption at bottom
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 10.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.title, x0 + pw / 2, botY + 14);
+        ctx.fillStyle = "#9c90a0";
+        ctx.font = "700 9.5px sans-serif";
+        ctx.fillText(p.sub, x0 + pw / 2, botY + 26);
+      });
+    }
+
     // 1. Downstream SLAM Recovery (36 Paired Joint-Corruption Cases, Pure Unified Stage-4b)
     const c1 = setupCanvas("bull-slam-canvas");
     if (c1) {
