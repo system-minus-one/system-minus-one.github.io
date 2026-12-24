@@ -59,7 +59,7 @@
           </div>
           <div class="stat">
             <div class="stat-num"><em>45&deg;</em> / <em>450 ms</em></div>
-            <div class="stat-lbl">4.5&times; Single-Axis Recovery via Iterative Loop</div>
+            <div class="stat-lbl">Single-Parameter Recovery (4.5&times; Beyond Training)</div>
           </div>
         </div>
       </div>
@@ -78,8 +78,8 @@
 
         <div class="pills" id="video-pills">
           <button class="pill active" data-demo="room5_s01"><span>Held-Out TUM-VI room5 &middot; Mild Drift (s=0.1)</span></button>
-          <button class="pill" data-demo="v1_02_s01"><span>EuRoC V1_02 &middot; Subtle 5/5 Clean (s=0.1)</span></button>
-          <button class="pill" data-demo="v2_02_s03"><span>EuRoC V2_02 &middot; 5/5 Recovery (s=0.3)</span></button>
+          <button class="pill" data-demo="v1_02_s01"><span>EuRoC V1_02 &middot; 5/5 Final Errors Improved (s=0.1)</span></button>
+          <button class="pill" data-demo="v2_02_s03"><span>EuRoC V2_02 &middot; 5/5 Final Errors Improved (s=0.3)</span></button>
         </div>
 
         <div class="video-frame">
@@ -91,7 +91,7 @@
             <source src="assets/demo_room5_s01.mp4" type="video/mp4" />
           </video>
           <div class="video-bar">
-            <span id="video-caption">Held-out TUM-VI room5 mild synthetic drift (s = 0.1): zero principal-point regression (0/176 frames), stereo drops 0.61&deg; &rarr; 0.12&deg; (5.1&times;) and clock 7.25 &rarr; 0.87 ms (8.3&times;); online ATE improves 50.5 &rarr; 14.2 cm (3.6&times;; fixed 73.5 &rarr; 26.6 cm).</span>
+            <span id="video-caption">Held-out TUM-VI room5 mild synthetic drift (s = 0.1): zero principal-point regressions across 176 calibration updates; final stereo error drops 0.61&deg; &rarr; 0.12&deg; (5.1&times;) and clock 7.25 &rarr; 0.87 ms (8.3&times;); online OpenVINS ATE improves 50.5 &rarr; 14.2 cm (3.6&times;; fixed 73.5 &rarr; 26.6 cm; untouched GT ref 8.44 cm).</span>
             <span class="badge-red" id="video-badge">HELD-OUT &middot; 3.6&times; LOWER ATE</span>
           </div>
         </div>
@@ -113,9 +113,9 @@
           <div class="bull-card">
             <div class="bull-head">
               <span class="bull-title">Downstream SLAM Recovery (36 Paired Cases)</span>
-              <span class="bull-pill">+107% OKVIS2-X &middot; 9.5&times; Fixed OV</span>
+              <span class="bull-pill">+16 OKVIS2-X &middot; +17 Fixed OV</span>
             </div>
-            <p class="bull-sub">Pure unified Stage-4b checkpoint vs. standalone symmetric-camera classical calibration (cam0+1).</p>
+            <p class="bull-sub">Unified Stage-4b with classical focal refinement vs. standalone symmetric-camera classical (cam0+1); success = median ATE &le; 2&times; ref.</p>
             <canvas class="bull-canvas" id="bull-slam-canvas"></canvas>
           </div>
 
@@ -124,25 +124,25 @@
               <span class="bull-title">1-Second Cold-Start Clock Recovery (n = 320)</span>
               <span class="bull-pill">100% Output vs. 44&ndash;100% Classical Fail</span>
             </div>
-            <p class="bull-sub">Equal-context physically clipped 1 s clips: median all-case clock error (ms, lower is better).</p>
+            <p class="bull-sub">320 signed trials (160 recorded 1 s spans). Median absolute clock error (ms) includes classical failures at unchanged 30 ms offset.</p>
             <canvas class="bull-canvas" id="bull-short-canvas"></canvas>
           </div>
 
           <div class="bull-card">
             <div class="bull-head">
-              <span class="bull-title">Backbone vs. Internal Hand&ndash;Eye LS Solver</span>
+              <span class="bull-title">Learned Refinement of Internal Hand&ndash;Eye Solver</span>
               <span class="bull-pill">&minus;40% to &minus;61% Error Reduction</span>
             </div>
-            <p class="bull-sub">Identical noisy evaluation batches: median camera&ndash;IMU rotation error (deg, lower is better).</p>
+            <p class="bull-sub">Identical noisy evaluation batches: median camera&ndash;IMU rotation error (deg, lower is better) for internal LS vs. full SmO-0.1.</p>
             <canvas class="bull-canvas" id="bull-solver-canvas"></canvas>
           </div>
 
           <div class="bull-card">
             <div class="bull-head">
               <span class="bull-title">Working-Zone Envelope (Sensor-Layer Loop)</span>
-              <span class="bull-pill">2&times;&ndash;3&times; Joint &middot; 45&deg; / 450 ms Single-Axis</span>
+              <span class="bull-pill">2&times;&ndash;3&times; Joint &middot; 45&deg; / 450 ms Single-Param</span>
             </div>
-            <p class="bull-sub">Online OpenVINS recovery across joint perturbation scale vs. standalone classical (cam0+1).</p>
+            <p class="bull-sub">12 joint cases/scale (6 recs &times; 2 draws; threshold &ge;10/12 online OpenVINS). Single-parameter recovery tested up to 45&deg; stereo and 450 ms clock.</p>
             <canvas class="bull-canvas" id="bull-zone-canvas"></canvas>
           </div>
         </div>
@@ -181,7 +181,7 @@
 
         <p class="gap-lead">
           Modern robot stacks—reasoners (System 2), visuomotor policies (System 1), whole-body controllers (System 0), and SLAM—silently treat calibration as ground truth.
-          In reality, modest miscalibrations (16&ndash;69&nbsp;ms clock offsets, 0.4&ndash;2.4&deg; stereo rotations, 1&ndash;3% focal errors) cause unmodified SLAM systems to diverge in <strong>105 of 276 runs</strong>, and calibration-free learned SLAM loses <strong>5.9&times;</strong> in accuracy.
+          In reality, modest miscalibrations (16&ndash;69&nbsp;ms clock offsets, 0.4&ndash;2.4&deg; stereo rotations, 1&ndash;3% focal errors) cause unmodified SLAM systems to diverge in <strong>105 of 276 cases</strong>, and calibration-free learned SLAM loses <strong>5.9&times;</strong> in accuracy.
         </p>
 
         <div class="gap-grid">
@@ -232,7 +232,7 @@
             <div class="traj-box">
               <canvas id="traj-canvas"></canvas>
               <div class="traj-legend">
-                <span><i class="dot" style="background:#9ca3af"></i>GT Ref (<b id="ate-gt">7.82 cm</b>)</span>
+                <span><i class="dot" style="background:#9ca3af"></i>MoCap GT (Untouched OV Ref: <b id="ate-gt">8.44 cm</b>)</span>
                 <span><i class="dot" style="background:#f59e0b"></i>Drift (<b id="ate-bad">50.50 cm</b>)</span>
                 <span><i class="dot" style="background:#38bdf8"></i>SmO-0.1 (<b id="ate-smo">14.15 cm</b>)</span>
               </div>
@@ -292,7 +292,7 @@
               <span class="ora-badge" id="arch-pass-badge">PASS 1 &middot; PREFILL</span>
               <span class="ora-subtitle" id="arch-subtitle">Physics renderer warps cross-sensor views under G<sub>0</sub>; multimodal tokens stream into SmO-0.1 in parallel.</span>
             </div>
-            <span class="ora-hint">Hover any token chip to inspect</span>
+            <span class="ora-hint">Illustrative inference example &middot; Hover any token chip</span>
           </div>
 
           <div class="ora-stage" id="ora-stage">
